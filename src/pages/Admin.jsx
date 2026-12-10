@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase, bnDigits, errorText, toAscii } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { ErrorNote, Icon, Loading, Modal, Screen, Toast } from '../components/ui.jsx'
+import { ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast } from '../components/ui.jsx'
 
 const ROLE = { owner: ['মালিক', 'gold'], employee: ['কর্মচারী', ''], pending: ['অনুমোদন বাকি', 'rose'] }
 
@@ -177,10 +177,10 @@ function PinModal({ open, hasPin, onClose, onDone }) {
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
         <p className="hint">দাম বদলানোর সময় এই পিন চাওয়া হবে। পিন কাউকে বলবেন না।</p>
         {hasPin && (
-          <label className="field">পুরোনো পিন<input type="password" inputMode="numeric" maxLength={6} value={oldPin} onChange={(e) => setOldPin(e.target.value)} /></label>
+          <label className="field">পুরোনো পিন<PasswordInput pin inputMode="numeric" maxLength={6} value={oldPin} onChange={(e) => setOldPin(e.target.value)} /></label>
         )}
-        <label className="field">নতুন পিন (৪–৬ অঙ্ক)<input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
-        <label className="field">নতুন পিন আবার লিখুন<input type="password" inputMode="numeric" maxLength={6} value={pin2} onChange={(e) => setPin2(e.target.value)} /></label>
+        <label className="field">নতুন পিন (৪–৬ অঙ্ক)<PasswordInput pin inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        <label className="field">নতুন পিন আবার লিখুন<PasswordInput pin inputMode="numeric" maxLength={6} value={pin2} onChange={(e) => setPin2(e.target.value)} /></label>
         <ErrorNote>{error}</ErrorNote>
         <div className="two">
           <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>

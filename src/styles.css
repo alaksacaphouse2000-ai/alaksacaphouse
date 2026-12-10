@@ -172,3 +172,7 @@ img { display: block; }
 .rules .dot { flex: none; width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
 .safe { background: var(--tile); color: #F4EFDF; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
 .credit { margin: 8px 0 16px; text-align: center; font-size: 13px; color: var(--muted); }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 52px !important; }
+.pw-eye { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.pw-eye[aria-pressed="true"] { color: var(--tile); }

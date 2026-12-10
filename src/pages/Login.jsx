@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, phoneToEmail, cleanPhone, errorText } from '../lib.js'
-import { ErrorNote } from '../components/ui.jsx'
+import { ErrorNote, PasswordInput } from '../components/ui.jsx'
 
 export function KhatamPattern({ id = 'khatam', opacity = 0.35 }) {
   return (
@@ -71,7 +71,7 @@ export default function Login({ mode }) {
             onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
         </label>
         <label className="field">পাসওয়ার্ড
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)}
             autoComplete={signup ? 'new-password' : 'current-password'} />
         </label>
         <ErrorNote>{error}</ErrorNote>

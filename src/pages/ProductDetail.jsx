@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, signedUrls, taka, errorText, parseAmount, toAscii, bnDigits } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, Screen, Toast } from '../components/ui.jsx'
+import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast } from '../components/ui.jsx'
 import { deleteProduct } from './Products.jsx'
 
 export default function ProductDetail() {
@@ -144,7 +144,7 @@ function PriceModal({ open, product, onClose, onDone }) {
           <label className="field">বিক্রয় দাম (৳)<input inputMode="decimal" value={sell} onChange={(e) => setSell(e.target.value)} /></label>
         </div>
         <label className="field">আপনার পিন
-          <input type="password" inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} />
+          <PasswordInput pin inputMode="numeric" autoComplete="off" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} />
         </label>
         <p className="hint">শুধু মালিক দাম বদলাতে পারেন। পিন ঠিক করা না থাকলে অ্যাডমিন পাতা থেকে আগে পিন ঠিক করুন।</p>
         <ErrorNote>{error}</ErrorNote>

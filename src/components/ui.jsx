@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 
@@ -22,6 +22,8 @@ const PATHS = {
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   gallery: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   cloud: '<path d="M7 18a5 5 0 0 1-.5-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M9.5 13l2 2 3.5-4"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   logout: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 }
 
@@ -125,4 +127,19 @@ export function ErrorNote({ children }) {
 export function Toast({ text }) {
   if (!text) return null
   return <div className="toast" role="status">{text}</div>
+}
+
+// পাসওয়ার্ড বা পিনের ঘর, পাশে চোখ আইকন: চাপলে লেখা দেখা যায়, আবার চাপলে লুকায়
+export function PasswordInput({ pin = false, ...props }) {
+  const [show, setShow] = useState(false)
+  const what = pin ? 'পিন' : 'পাসওয়ার্ড'
+  return (
+    <span className="pw">
+      <input {...props} type={show ? 'text' : 'password'} />
+      <button type="button" className="pw-eye" aria-pressed={show}
+        aria-label={show ? `${what} লুকান` : `${what} দেখুন`} onClick={() => setShow((v) => !v)}>
+        <Icon name={show ? 'eyeOff' : 'eye'} size={22} />
+      </button>
+    </span>
+  )
 }
