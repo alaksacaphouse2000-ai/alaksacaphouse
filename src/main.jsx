@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './styles.css'
@@ -18,9 +18,34 @@ import Admin from './pages/Admin.jsx'
 import { Activity, Reports, ShopSettings, Trash } from './pages/AdminPages.jsx'
 import PriceList from './pages/PriceList.jsx'
 
+// স্প্ল্যাশ স্ক্রিন: অ্যানিমেশন শেষ হওয়া পর্যন্ত (অন্তত ২.২ সেকেন্ড) থাকে, তারপর মিলিয়ে যায়
+let splashGone = false
+function hideSplash() {
+  if (splashGone) return
+  splashGone = true
+  const el = document.getElementById('splash')
+  if (!el) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const wait = reduce ? 0 : Math.max(0, 2200 - (Date.now() - (window.__splashStart || 0)))
+  setTimeout(() => {
+    el.classList.add('leave')
+    setTimeout(() => el.remove(), 500)
+  }, wait)
+}
+
+function SplashDone() {
+  useEffect(() => { hideSplash() }, [])
+  return null
+}
+
 function Gate() {
   const { session, profile, isStaff, isOwner } = useAuth()
-  if (session === undefined) return <div className="center-page"><Loading /></div>
+  const ready = session !== undefined && (!session || profile)
+  if (!ready) return null
+  return <><SplashDone /><Routes2 session={session} isStaff={isStaff} isOwner={isOwner} /></>
+}
+
+function Routes2({ session, isStaff, isOwner }) {
   if (!session) {
     return (
       <Routes>
@@ -29,7 +54,6 @@ function Gate() {
       </Routes>
     )
   }
-  if (!profile) return <div className="center-page"><Loading /></div>
   if (!isStaff) return <Pending />
   return (
     <Routes>
@@ -53,6 +77,7 @@ function Gate() {
 }
 
 function NotConfigured() {
+  useEffect(() => { hideSplash() }, [])
   return (
     <div className="center-page">
       <div className="card pad">
