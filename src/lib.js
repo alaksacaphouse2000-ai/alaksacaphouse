@@ -1,0 +1,84 @@
+import { createClient } from '@supabase/supabase-js'
+
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+
+export const configured = Boolean(url && key)
+export const supabase = configured ? createClient(url, key) : null
+
+export const BUCKET = 'product-photos'
+
+// বাংলা অঙ্ক ইংরেজিতে: ০১৭১১ → 01711
+export function toAscii(s) {
+  return String(s ?? '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+}
+
+export function bnNum(n) {
+  return Number(n || 0).toLocaleString('bn-BD', { maximumFractionDigits: 2 })
+}
+
+export function taka(n) {
+  return '৳' + bnNum(n)
+}
+
+export function bnDigits(s) {
+  return String(s ?? '').replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[d])
+}
+
+export function bnDate(d) {
+  if (!d) return ''
+  return new Date(d).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+export function parseAmount(s) {
+  const n = Number(toAscii(s).replace(/[,\s৳]/g, ''))
+  return Number.isFinite(n) ? n : NaN
+}
+
+// মোবাইল নম্বর দিয়ে লগইন: ভেতরে একটি ইমেইল ঠিকানা হিসেবে রাখা হয়
+export function phoneToEmail(phone) {
+  const digits = toAscii(phone).replace(/\D/g, '')
+  return `${digits}@alaksacaphouse.app`
+}
+
+export function cleanPhone(phone) {
+  return toAscii(phone).replace(/\D/g, '')
+}
+
+export function errorText(error) {
+  const m = error?.message || String(error || '')
+  if (/Invalid login credentials/i.test(m)) return 'মোবাইল নম্বর বা পাসওয়ার্ড মেলেনি।'
+  if (/already registered/i.test(m)) return 'এই নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করুন।'
+  if (/Password should be at least/i.test(m)) return 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'
+  if (/Email not confirmed/i.test(m)) return 'অ্যাকাউন্টটি এখনো চালু হয়নি। Supabase-এ "Confirm email" বন্ধ আছে কিনা দেখুন।'
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'ইন্টারনেট সংযোগ নেই। সংযোগ দেখে আবার চেষ্টা করুন।'
+  if (/row-level security|permission denied/i.test(m)) return 'এই কাজটি করার অনুমতি আপনার নেই।'
+  return m
+}
+
+// ছবি ছোট করে পাঠানো, যাতে জায়গা ও ডেটা কম লাগে
+export async function compressImage(file, max = 1600, quality = 0.85) {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
+    const w = Math.round(bitmap.width * scale)
+    const h = Math.round(bitmap.height * scale)
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h)
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', quality))
+    return blob || file
+  } catch {
+    return file
+  }
+}
+
+export async function signedUrls(paths) {
+  const list = [...new Set(paths.filter(Boolean))]
+  if (!list.length) return {}
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(list, 60 * 60)
+  const map = {}
+  for (const item of data || []) if (item.signedUrl) map[item.path] = item.signedUrl
+  return map
+}
