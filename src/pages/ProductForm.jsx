@@ -37,10 +37,10 @@ export default function ProductForm() {
   useEffect(() => {
     if (!editing) return
     supabase.from('products')
-      .select('id, title, description, buy_price, sell_price, category_id, subcategory_id, product_photos(id, path, position)')
+      .select('id, title, description, buy_price, sell_price, category_id, subcategory_id, deleted_at, product_photos(id, path, position)')
       .eq('id', id).maybeSingle()
       .then(async ({ data }) => {
-        if (!data) { navigate('/products', { replace: true }); return }
+        if (!data || data.deleted_at) { navigate('/products', { replace: true }); return }
         setTitle(data.title)
         setDescription(data.description || '')
         setCatId(data.category_id ? String(data.category_id) : '')

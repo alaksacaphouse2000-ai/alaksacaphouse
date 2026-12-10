@@ -4,7 +4,14 @@ import { supabase, signedUrls, taka, bnNum, errorText, BUCKET, isStoredPhoto } f
 import { useAuth } from '../auth.jsx'
 import { BackButton, ConfirmDelete, ErrorNote, Icon, Loading, Nav, Thumb, Toast } from '../components/ui.jsx'
 
+// মুছে ফেললে পণ্য প্রথমে রিসাইকেল বিনে যায়; ৩০ দিনের মধ্যে ফেরত আনা যায়
 export async function deleteProduct(product) {
+  const { error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', product.id)
+  if (error) throw error
+}
+
+// রিসাইকেল বিন থেকে স্থায়ীভাবে মুছে ফেলা (ছবিসহ)
+export async function destroyProduct(product) {
   const paths = (product.product_photos || []).map((p) => p.path).filter(isStoredPhoto)
   const { error } = await supabase.from('products').delete().eq('id', product.id)
   if (error) throw error
@@ -28,7 +35,7 @@ export default function Products() {
       .then(({ data }) => setCats((data || []).map((c) => ({
         ...c, subcategories: [...c.subcategories].sort((a, b) => a.position - b.position),
       }))))
-    supabase.from('products').select('category_id, subcategory_id').then(({ data }) => {
+    supabase.from('products').select('category_id, subcategory_id').is('deleted_at', null).then(({ data }) => {
       const cat = {}, sub = {}
       for (const p of data || []) {
         cat[p.category_id] = (cat[p.category_id] || 0) + 1
@@ -118,6 +125,7 @@ function ProductList({ catId, subId, q, newLink, showPlace, cats }) {
   useEffect(() => {
     let query = supabase.from('products')
       .select('id, title, buy_price, sell_price, category_id, subcategory_id, product_photos(path, position)')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
     if (catId) query = query.eq('category_id', catId)
     if (subId) query = query.eq('subcategory_id', subId)
@@ -152,7 +160,7 @@ function ProductList({ catId, subId, q, newLink, showPlace, cats }) {
     try {
       await deleteProduct(toDelete)
       setToDelete(null)
-      setToast('পণ্যটি মুছে ফেলা হয়েছে')
+      setToast('রিসাইকেল বিনে রাখা হয়েছে')
       setTimeout(() => setToast(''), 2200)
       setReload((r) => r + 1)
     } catch (err) {
@@ -199,7 +207,7 @@ function ProductList({ catId, subId, q, newLink, showPlace, cats }) {
       )}
       <ConfirmDelete open={!!toDelete} busy={busy} onClose={() => setToDelete(null)} onConfirm={confirmDelete}
         title="এই পণ্যটি মুছে ফেলবেন?"
-        text={toDelete ? `“${toDelete.title}” আর এর সব ছবি মুছে যাবে। মুছে ফেললে আর ফেরত আনা যাবে না।` : ''} />
+        text={toDelete ? `“${toDelete.title}” রিসাইকেল বিনে যাবে। ৩০ দিনের মধ্যে অ্যাডমিন পাতা থেকে ফেরত আনা যাবে, তারপর স্থায়ীভাবে মুছে যাবে।` : ''} />
       <Toast text={toast} />
     </>
   )

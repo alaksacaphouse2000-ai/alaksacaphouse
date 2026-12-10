@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase, taka, bnDigits, bnNum, cleanPhone, errorText } from '../lib.js'
+import { supabase, taka, bnDigits, bnNum, cleanPhone, errorText, daysSince } from '../lib.js'
+
+// ৩০ দিনের বেশি কোনো আদায় নেই (কখনো আদায় না হলে কাস্টমার যোগের দিন থেকে)
+export function isOldDue(r) {
+  return Number(r.balance) > 0 && daysSince(r.last_payment || r.created_at) > 30
+}
 import { ErrorNote, Icon, Loading, Modal, Screen } from '../components/ui.jsx'
 
 export function CustomerModal({ open, onClose, onSaved }) {
@@ -48,9 +53,10 @@ export default function Dues() {
   const [q, setQ] = useState('')
   const [error, setError] = useState('')
   const adding = params.get('new') === '1'
+  const filter = params.get('filter') || 'all'
 
   useEffect(() => {
-    supabase.from('customer_balances').select('id, name, phone, balance, last_entry')
+    supabase.from('customer_balances').select('id, name, phone, balance, last_entry, last_payment, created_at')
       .order('balance', { ascending: false }).order('name')
       .then(({ data, error: err }) => { if (err) setError(errorText(err)); setRows(data || []) })
   }, [])
@@ -60,8 +66,12 @@ export default function Dues() {
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase()
     const digits = cleanPhone(q)
-    return (rows || []).filter((r) => !t || r.name.toLowerCase().includes(t) || (digits && r.phone.includes(digits)))
-  }, [rows, q])
+    return (rows || [])
+      .filter((r) => filter !== 'due' || Number(r.balance) > 0)
+      .filter((r) => filter !== 'old' || isOldDue(r))
+      .filter((r) => !t || r.name.toLowerCase().includes(t) || (digits && r.phone.includes(digits)))
+  }, [rows, q, filter])
+  const oldCount = (rows || []).filter(isOldDue).length
 
   return (
     <Screen title="বাকি খাতা" right={
@@ -80,10 +90,17 @@ export default function Dues() {
         <Icon name="search" size={20} color="#4E5F5C" width={2} />
         <input type="search" placeholder="নাম বা মোবাইল নম্বর" aria-label="কাস্টমার খুঁজুন" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
+      <div className="chips" role="group" aria-label="কাস্টমার বাছাই">
+        {[['all', 'সব কাস্টমার'], ['due', 'বাকি আছে'], ['old', `পুরোনো বাকি${oldCount ? ` (${bnNum(oldCount)})` : ''}`]].map(([k, label]) => (
+          <button key={k} type="button" className={'chip' + (filter === k ? ' on' : '')}
+            onClick={() => setParams(k === 'all' ? {} : { filter: k }, { replace: true })}>{label}</button>
+        ))}
+      </div>
+      {filter === 'old' && <p className="hint">যাদের কাছে বাকি আছে, কিন্তু ৩০ দিনের বেশি সময় কোনো টাকা আদায় হয়নি।</p>}
       <ErrorNote>{error}</ErrorNote>
       {!rows ? <Loading /> : shown.length === 0 ? (
         <div className="card empty-note">
-          {q ? 'এই নামে বা নম্বরে কোনো কাস্টমার নেই।' : 'এখনো কোনো কাস্টমার যোগ করা হয়নি।'}<br />
+          {q ? 'এই নামে বা নম্বরে কোনো কাস্টমার নেই।' : filter === 'old' ? 'পুরোনো কোনো বাকি নেই।' : filter === 'due' ? 'কারো কাছে বাকি নেই।' : 'এখনো কোনো কাস্টমার যোগ করা হয়নি।'}<br />
           <button type="button" className="btn small" style={{ marginTop: 10 }} onClick={() => setParams({ new: '1' })}>কাস্টমার যোগ করুন</button>
         </div>
       ) : (

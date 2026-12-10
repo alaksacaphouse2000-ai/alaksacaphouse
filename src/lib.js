@@ -91,3 +91,15 @@ export async function signedUrls(paths) {
   for (const item of data || []) if (item.signedUrl) map[item.path] = item.signedUrl
   return map
 }
+
+// WhatsApp-এ তৈরি বার্তা খোলার লিংক (বাংলাদেশি নম্বর)
+export function waLink(phone, text) {
+  let d = cleanPhone(phone)
+  if (d.startsWith('0')) d = '88' + d
+  return `https://wa.me/${d}?text=${encodeURIComponent(text)}`
+}
+
+export function daysSince(date) {
+  if (!date) return null
+  return Math.floor((Date.now() - new Date(date).getTime()) / 86400000)
+}

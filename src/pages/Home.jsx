@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { supabase, bnNum, taka } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { Icon, Nav } from '../components/ui.jsx'
-import { KhatamPattern } from './Login.jsx'
+import { useShop } from '../shop.js'
 
 export default function Home() {
   const { isOwner, profile } = useAuth()
+  const shop = useShop()
   const [cats, setCats] = useState([])
   const [count, setCount] = useState(null)
   const [due, setDue] = useState(null)
@@ -14,8 +15,8 @@ export default function Home() {
 
   useEffect(() => {
     supabase.from('categories').select('id, name').order('position').then(({ data }) => setCats(data || []))
-    supabase.from('products').select('id', { count: 'exact', head: true }).then(({ count }) => setCount(count ?? 0))
-    supabase.from('products').select('category_id').then(({ data }) => {
+    supabase.from('products').select('id', { count: 'exact', head: true }).is('deleted_at', null).then(({ count }) => setCount(count ?? 0))
+    supabase.from('products').select('category_id').is('deleted_at', null).then(({ data }) => {
       const m = {}
       for (const p of data || []) m[p.category_id] = (m[p.category_id] || 0) + 1
       setCatCounts(m)
@@ -40,7 +41,10 @@ export default function Home() {
           </span>
         </div>
         <h1>আসসালামু আলাইকুম{profile?.full_name ? `, ${profile.full_name}` : ''}</h1>
-        <div style={{ fontSize: 15, color: '#CFE0DC' }}>আল আকসা ক্যাপ হাউজ</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, color: '#CFE0DC' }}>
+          {shop.logo_url && <img src={shop.logo_url} alt="" style={{ width: 28, height: 28, borderRadius: 8, objectFit: 'cover' }} />}
+          {shop.name}
+        </div>
       </header>
 
       <main className="content" style={{ paddingTop: 14 }}>

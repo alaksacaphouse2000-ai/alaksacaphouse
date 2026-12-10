@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabase, bnDigits, errorText, toAscii } from '../lib.js'
+import { Link } from 'react-router-dom'
+import { supabase, bnDigits, bnNum, errorText, toAscii } from '../lib.js'
 import { useAuth } from '../auth.jsx'
+import { useShop } from '../shop.js'
+import { downloadBackup } from '../backup.js'
 import { ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast } from '../components/ui.jsx'
 
 const ROLE = { owner: ['মালিক', 'gold'], employee: ['কর্মচারী', ''], pending: ['অনুমোদন বাকি', 'rose'] }
@@ -16,13 +19,41 @@ function Rule({ ok, children }) {
   )
 }
 
+// অ্যাডমিন পাতার একেকটি সারি: আইকন, নাম, ছোট বিবরণ, ডানে তীর বা লেবেল
+function MenuRow({ to, onClick, icon, title, note, badge, tone = 'mint', busy }) {
+  const inner = (
+    <>
+      <span className={'menu-ic ' + tone}><Icon name={icon} size={22} /></span>
+      <span className="grow"><span className="title">{title}</span>{note && <span className="sub">{note}</span>}</span>
+      {badge}
+      {busy ? <span className="sub">অপেক্ষা করুন…</span> : <Icon name="chev" size={18} color="#4E5F5C" />}
+    </>
+  )
+  return to
+    ? <Link to={to} className="row menu-row">{inner}</Link>
+    : <button type="button" className="row menu-row" onClick={onClick} disabled={busy}>{inner}</button>
+}
+
+function Section({ title, children }) {
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <h2 className="h2">{title}</h2>
+      <div className="list">{children}</div>
+    </section>
+  )
+}
+
 export default function Admin() {
   const { profile, isOwner, signOut } = useAuth()
+  const shop = useShop()
   const [people, setPeople] = useState(null)
   const [hasPin, setHasPin] = useState(null)
+  const [trashCount, setTrashCount] = useState(0)
   const [pinOpen, setPinOpen] = useState(false)
-  const [confirm, setConfirm] = useState(null) // { person, role }
+  const [pwOpen, setPwOpen] = useState(false)
+  const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [backingUp, setBackingUp] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
 
@@ -32,12 +63,17 @@ export default function Admin() {
     if (isOwner) {
       const { data: p } = await supabase.rpc('has_pin')
       setHasPin(Boolean(p))
+      const [a, b] = await Promise.all([
+        supabase.from('products').select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null),
+        supabase.from('customers').select('id', { count: 'exact', head: true }).not('deleted_at', 'is', null),
+      ])
+      setTrashCount((a.count || 0) + (b.count || 0))
     }
   }, [isOwner])
 
   useEffect(() => { load() }, [load])
 
-  function flash(t) { setToast(t); setTimeout(() => setToast(''), 2200) }
+  function flash(t) { setToast(t); setTimeout(() => setToast(''), 2400) }
 
   async function setRole() {
     setBusy(true)
@@ -50,84 +86,111 @@ export default function Admin() {
     load()
   }
 
+  async function backup() {
+    setBackingUp(true)
+    setError('')
+    try {
+      await downloadBackup(shop.name)
+      flash('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')
+    } catch (err) {
+      setError(errorText(err))
+    }
+    setBackingUp(false)
+  }
+
   const pending = (people || []).filter((p) => p.role === 'pending')
   const team = (people || []).filter((p) => p.role !== 'pending')
 
   return (
-    <Screen title={isOwner ? 'অ্যাডমিন প্যানেল' : 'আমার তথ্য'} right={
-      <button type="button" className="btn small soft" onClick={signOut} style={{ background: 'none', color: 'var(--tile)' }}>
-        <Icon name="logout" size={18} />লগআউট
-      </button>
-    }>
-      {!isOwner && (
-        <section className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="title">{profile.full_name || 'নাম দেওয়া নেই'}</span>
-          <span className="sub">{bnDigits(profile.phone)} · কর্মচারী</span>
-        </section>
-      )}
+    <Screen title={isOwner ? 'অ্যাডমিন প্যানেল' : 'আমার তথ্য'}>
+      <section className="card pad me-card">
+        <span className="avatar big" aria-hidden="true">{(profile.full_name || '?').trim()[0]}</span>
+        <span className="grow">
+          <span className="title" style={{ fontSize: 18 }}>{profile.full_name || 'নাম দেওয়া নেই'}</span>
+          <span className="sub">{bnDigits(profile.phone)}</span>
+        </span>
+        <span className={'pill ' + ROLE[profile.role][1]}>{ROLE[profile.role][0]}</span>
+      </section>
 
       {isOwner && pending.length > 0 && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="h2row"><h2 className="h2">অনুমোদনের অপেক্ষায়</h2></div>
-          <div className="list">
-            {pending.map((p) => (
-              <div key={p.id} className="row">
-                <span className="avatar" aria-hidden="true">{(p.full_name || '?').trim()[0]}</span>
-                <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}</span><span className="sub">{bnDigits(p.phone)}</span></span>
-                <button type="button" className="btn small" onClick={() => setConfirm({ person: p, role: 'employee' })}>কর্মচারী করুন</button>
-              </div>
-            ))}
-          </div>
+        <section className="card pad attention" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <h2 className="h2">অনুমোদনের অপেক্ষায় ({bnNum(pending.length)} জন)</h2>
+          {pending.map((p) => (
+            <div key={p.id} className="row">
+              <span className="avatar" aria-hidden="true">{(p.full_name || '?').trim()[0]}</span>
+              <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}</span><span className="sub">{bnDigits(p.phone)}</span></span>
+              <button type="button" className="btn small" onClick={() => setConfirm({ person: p, role: 'employee' })}>কর্মচারী করুন</button>
+            </div>
+          ))}
         </section>
       )}
 
       {isOwner && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="h2row"><h2 className="h2">যারা অ্যাপ চালান</h2></div>
-          {!people ? <Loading /> : (
-            <div className="list">
-              {team.map((p) => (
-                <div key={p.id} className="row">
-                  <span className="avatar" aria-hidden="true" style={p.role === 'owner' ? { background: 'var(--tile)', color: 'var(--gold-light)' } : undefined}>
-                    {(p.full_name || '?').trim()[0]}
-                  </span>
-                  <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}{p.id === profile.id ? ' (আপনি)' : ''}</span><span className="sub">{bnDigits(p.phone)}</span></span>
-                  <span className={'pill ' + ROLE[p.role][1]}>{ROLE[p.role][0]}</span>
-                  {p.role === 'employee' && (
-                    <button type="button" className="icon-btn" aria-label={`${p.full_name}-এর অ্যাক্সেস বন্ধ করুন`} onClick={() => setConfirm({ person: p, role: 'pending' })} style={{ color: 'var(--red)', width: 36 }}>
-                      <Icon name="x" size={18} width={2.2} />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <button type="button" className="row" onClick={() => setPinOpen(true)}
-                style={{ width: '100%', border: 0, background: 'none', color: 'var(--tile)', fontSize: 15, fontWeight: 600, minHeight: 48 }}>
-                <Icon name="lock" size={18} />{hasPin ? 'আমার পিন বদলান' : 'দাম বদলানোর পিন ঠিক করুন'}
-                {hasPin === false && <span className="pill rose" style={{ marginLeft: 'auto' }}>পিন নেই</span>}
-              </button>
-            </div>
-          )}
-          <p className="hint">নতুন কর্মচারী নিতে: তিনি নিজের মোবাইল থেকে এই ওয়েবসাইটে “নতুন অ্যাকাউন্ট খুলুন” চাপবেন। তারপর এখানে তার নামের পাশে “কর্মচারী করুন” চাপুন।</p>
-        </section>
+        <>
+          <Section title="দোকান">
+            <MenuRow to="/admin/shop" icon="shop" title="দোকানের তথ্য" note={[shop.name, shop.phone && bnDigits(shop.phone)].filter(Boolean).join(' · ')} />
+            <MenuRow to="/price-list" icon="printer" title="দামের তালিকা প্রিন্ট / PDF" note="কাস্টমারকে দেখানোর মতো, ছবিসহ" />
+          </Section>
+
+          <Section title="হিসাব ও নজরদারি">
+            <MenuRow to="/admin/reports" icon="chart" title="সংক্ষিপ্ত হিসাব" note="পণ্য, দাম আর বাকির সারাংশ" />
+            <MenuRow to="/dues?filter=old" icon="clock" title="পুরোনো বাকি" note="৩০ দিনের বেশি আদায় নেই" tone="rose" />
+            <MenuRow to="/admin/activity" icon="list" title="কাজের খাতা" note="কে, কখন, কী করেছে" />
+          </Section>
+
+          <Section title="তথ্য সুরক্ষা">
+            <MenuRow onClick={backup} busy={backingUp} icon="download" title="ব্যাকআপ ডাউনলোড (Excel)" note="সব পণ্য, কাস্টমার আর লেনদেন" />
+            <MenuRow to="/admin/trash" icon="bin" title="রিসাইকেল বিন" note="মুছে ফেলা জিনিস ৩০ দিন পর্যন্ত ফেরত আনা যায়"
+              badge={trashCount > 0 && <span className="pill rose">{bnNum(trashCount)}টি</span>} />
+          </Section>
+
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 className="h2">লোকজন</h2>
+            {!people ? <Loading /> : (
+              <div className="list">
+                {team.map((p) => (
+                  <div key={p.id} className="row">
+                    <span className="avatar" aria-hidden="true" style={p.role === 'owner' ? { background: 'var(--tile)', color: 'var(--gold-light)' } : undefined}>
+                      {(p.full_name || '?').trim()[0]}
+                    </span>
+                    <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}{p.id === profile.id ? ' (আপনি)' : ''}</span><span className="sub">{bnDigits(p.phone)}</span></span>
+                    <span className={'pill ' + ROLE[p.role][1]}>{ROLE[p.role][0]}</span>
+                    {p.role === 'employee' && (
+                      <button type="button" className="icon-btn" aria-label={`${p.full_name}-এর অ্যাক্সেস বন্ধ করুন`} onClick={() => setConfirm({ person: p, role: 'pending' })} style={{ color: 'var(--red)', width: 36 }}>
+                        <Icon name="x" size={18} width={2.2} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="hint">নতুন কর্মচারী নিতে: তিনি নিজের মোবাইল থেকে এই ওয়েবসাইটে “নতুন অ্যাকাউন্ট খুলুন” চাপবেন। তারপর এই পাতায় তার নাম এলে “কর্মচারী করুন” চাপুন।</p>
+            <ul className="card rules" style={{ listStyle: 'none', margin: 0, padding: '6px 14px' }}>
+              <Rule ok>সব পণ্য, দাম ও বাকি খাতা দেখতে পারবে</Rule>
+              <Rule ok>নতুন পণ্য, কাস্টমার ও বাকি লিখতে পারবে</Rule>
+              <Rule ok={false}>কোনো কিছু এডিট করতে পারবে না</Rule>
+              <Rule ok={false}>কোনো কিছু মুছতে পারবে না</Rule>
+            </ul>
+          </section>
+        </>
       )}
 
-      <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="h2row"><h2 className="h2">কর্মচারী যা করতে পারবে</h2></div>
-        <ul className="card rules" style={{ listStyle: 'none', margin: 0, padding: '6px 14px' }}>
-          <Rule ok>সব পণ্য, দাম ও বাকি খাতা দেখতে পারবে</Rule>
-          <Rule ok>নতুন পণ্য, কাস্টমার ও বাকি লিখতে পারবে</Rule>
-          <Rule ok={false}>কোনো কিছু এডিট করতে পারবে না</Rule>
-          <Rule ok={false}>কোনো কিছু মুছতে পারবে না</Rule>
-        </ul>
-      </section>
+      {!isOwner && (
+        <Section title="দোকান">
+          <MenuRow to="/price-list" icon="printer" title="দামের তালিকা" note="কাস্টমারকে দেখানোর মতো, ছবিসহ" />
+        </Section>
+      )}
 
-      <section className="safe" aria-label="ডেটা সুরক্ষা">
-        <Icon name="cloud" size={32} color="#E3C27A" />
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>সব তথ্য অনলাইনে নিরাপদে আছে</div>
-          <div style={{ fontSize: 13, color: '#CFE0DC' }}>মোবাইল হারালেও লগইন করলে সব ফিরে পাবেন</div>
-        </div>
-      </section>
+      <Section title="নিরাপত্তা">
+        {isOwner && (
+          <MenuRow onClick={() => setPinOpen(true)} icon="lock" title={hasPin ? 'দাম বদলানোর পিন বদলান' : 'দাম বদলানোর পিন ঠিক করুন'}
+            note="দাম বদলানোর সময় চাওয়া হয়" tone={hasPin === false ? 'rose' : 'mint'}
+            badge={hasPin === false && <span className="pill rose">পিন নেই</span>} />
+        )}
+        <MenuRow onClick={() => setPwOpen(true)} icon="key" title="লগইন পাসওয়ার্ড বদলান" />
+        <MenuRow onClick={signOut} icon="logout" title="লগআউট" tone="rose" />
+      </Section>
+
       <ErrorNote>{error}</ErrorNote>
       <p className="credit">Designed &amp; Developed by <a href="https://muftiabdussabur.com" target="_blank" rel="noopener">Mufti Abdus Sabur</a></p>
 
@@ -146,6 +209,8 @@ export default function Admin() {
       </Modal>
       <PinModal open={pinOpen} hasPin={hasPin} onClose={() => setPinOpen(false)}
         onDone={() => { setPinOpen(false); flash('পিন সংরক্ষণ হয়েছে'); load() }} />
+      <PasswordModal open={pwOpen} onClose={() => setPwOpen(false)}
+        onDone={() => { setPwOpen(false); flash('পাসওয়ার্ড বদলানো হয়েছে') }} />
       <Toast text={toast} />
     </Screen>
   )
@@ -185,6 +250,41 @@ function PinModal({ open, hasPin, onClose, onDone }) {
         <div className="two">
           <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
           <button className="btn primary" disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'পিন সংরক্ষণ করুন'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function PasswordModal({ open, onClose, onDone }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => { if (open) { setPw(''); setPw2(''); setError('') } }, [open])
+
+  async function submit(e) {
+    e.preventDefault()
+    if (pw.length < 6) { setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'); return }
+    if (pw !== pw2) { setError('দুইবার একই পাসওয়ার্ড লিখুন।'); return }
+    setBusy(true)
+    const { error: err } = await supabase.auth.updateUser({ password: pw })
+    setBusy(false)
+    if (err) { setError(/different from the old/i.test(err.message) ? 'নতুন পাসওয়ার্ড পুরোনোটার চেয়ে আলাদা হতে হবে।' : errorText(err)); return }
+    onDone()
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} sheet title="লগইন পাসওয়ার্ড বদলান" labelId="pw-title">
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
+        <label className="field">নতুন পাসওয়ার্ড<PasswordInput autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        <label className="field">নতুন পাসওয়ার্ড আবার লিখুন<PasswordInput autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+        <p className="hint">এরপর থেকে এই মোবাইল নম্বর আর নতুন পাসওয়ার্ড দিয়ে লগইন করবেন।</p>
+        <ErrorNote>{error}</ErrorNote>
+        <div className="two">
+          <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
+          <button className="btn primary" disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড বদলান'}</button>
         </div>
       </form>
     </Modal>

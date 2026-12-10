@@ -15,6 +15,8 @@ import ProductForm from './pages/ProductForm.jsx'
 import Dues from './pages/Dues.jsx'
 import CustomerDue from './pages/CustomerDue.jsx'
 import Admin from './pages/Admin.jsx'
+import { Activity, Reports, ShopSettings, Trash } from './pages/AdminPages.jsx'
+import PriceList from './pages/PriceList.jsx'
 
 function Gate() {
   const { session, profile, isStaff, isOwner } = useAuth()
@@ -40,6 +42,11 @@ function Gate() {
       <Route path="/dues" element={<Dues />} />
       <Route path="/dues/:id" element={<CustomerDue />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/price-list" element={<PriceList />} />
+      <Route path="/admin/shop" element={isOwner ? <ShopSettings /> : <Navigate to="/admin" replace />} />
+      <Route path="/admin/reports" element={isOwner ? <Reports /> : <Navigate to="/admin" replace />} />
+      <Route path="/admin/activity" element={isOwner ? <Activity /> : <Navigate to="/admin" replace />} />
+      <Route path="/admin/trash" element={isOwner ? <Trash /> : <Navigate to="/admin" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

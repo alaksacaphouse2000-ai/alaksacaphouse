@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { supabase, signedUrls, taka, errorText, parseAmount, toAscii, bnDigits } from '../lib.js'
+import { supabase, signedUrls, taka, errorText, parseAmount, toAscii, bnDigits, bnDate } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast, useGoBack } from '../components/ui.jsx'
 import { deleteProduct } from './Products.jsx'
@@ -21,9 +21,9 @@ export default function ProductDetail() {
   const goBack = useGoBack('/products')
   const load = useCallback(async () => {
     const { data } = await supabase.from('products')
-      .select('id, title, description, buy_price, sell_price, category_id, subcategory_id, categories(name), subcategories(name), product_photos(id, path, position)')
+      .select('id, title, description, buy_price, sell_price, category_id, subcategory_id, deleted_at, categories(name), subcategories(name), product_photos(id, path, position)')
       .eq('id', id).maybeSingle()
-    if (!data) { setMissing(true); return }
+    if (!data || data.deleted_at) { setMissing(true); return }
     data.product_photos.sort((a, b) => a.position - b.position)
     setP(data)
     setUrls(await signedUrls(data.product_photos.map((x) => x.path)))
@@ -93,11 +93,12 @@ export default function ProductDetail() {
           </button>
         )}
       </section>
+      {isOwner && <PriceHistory productId={p.id} reloadKey={`${p.buy_price}-${p.sell_price}`} />}
       <ErrorNote>{error}</ErrorNote>
 
       <ConfirmDelete open={askDelete} busy={busy} onClose={() => setAskDelete(false)} onConfirm={doDelete}
         title="এই পণ্যটি মুছে ফেলবেন?"
-        text={`“${p.title}”${photos.length ? ` আর এর ${bnDigits(photos.length)}টি ছবি` : ''} মুছে যাবে। মুছে ফেললে আর ফেরত আনা যাবে না।`} />
+        text={`“${p.title}” রিসাইকেল বিনে যাবে। ৩০ দিনের মধ্যে অ্যাডমিন পাতা থেকে ফেরত আনা যাবে, তারপর স্থায়ীভাবে মুছে যাবে।`} />
 
       <PriceModal open={priceOpen} product={p} onClose={() => setPriceOpen(false)}
         onDone={() => { setPriceOpen(false); setToast('দাম বদলানো হয়েছে'); setTimeout(() => setToast(''), 2200); load() }} />
@@ -154,5 +155,31 @@ function PriceModal({ open, product, onClose, onDone }) {
         </div>
       </form>
     </Modal>
+  )
+}
+
+function PriceHistory({ productId, reloadKey }) {
+  const [rows, setRows] = useState(null)
+  useEffect(() => {
+    supabase.from('price_history').select('id, buy_price, sell_price, changed_at')
+      .eq('product_id', productId).order('changed_at', { ascending: false }).limit(20)
+      .then(({ data }) => setRows(data || []))
+  }, [productId, reloadKey])
+  if (!rows || rows.length < 2) return null
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="h2row"><h2 className="h2">দাম বদলের ইতিহাস</h2></div>
+      <div className="list">
+        {rows.map((r, i) => (
+          <div key={r.id} className="row">
+            <span className="grow">
+              <span className="title" style={{ fontSize: 15 }}>কেনা {taka(r.buy_price)} · বিক্রি {taka(r.sell_price)}</span>
+              <span className="sub">{bnDate(r.changed_at)}{i === rows.length - 1 ? ' · প্রথম দাম' : ''}</span>
+            </span>
+            {i === 0 && <span className="pill mint">এখনকার</span>}
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
