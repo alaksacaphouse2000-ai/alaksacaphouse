@@ -51,6 +51,7 @@ export default function Admin() {
   const [trashCount, setTrashCount] = useState(0)
   const [pinOpen, setPinOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
+  const [resetFor, setResetFor] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [busy, setBusy] = useState(false)
   const [backingUp, setBackingUp] = useState(false)
@@ -119,6 +120,9 @@ export default function Admin() {
             <div key={p.id} className="row">
               <span className="avatar" aria-hidden="true">{(p.full_name || '?').trim()[0]}</span>
               <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}</span><span className="sub">{bnDigits(p.phone)}</span></span>
+              <button type="button" className="icon-btn" aria-label={`${p.full_name}-এর পাসওয়ার্ড রিসেট করুন`} onClick={() => setResetFor(p)} style={{ width: 36 }}>
+                <Icon name="key" size={18} />
+              </button>
               <button type="button" className="btn small" onClick={() => setConfirm({ person: p, role: 'employee' })}>কর্মচারী করুন</button>
             </div>
           ))}
@@ -156,6 +160,11 @@ export default function Admin() {
                     <span className="grow"><span className="title">{p.full_name || 'নাম নেই'}{p.id === profile.id ? ' (আপনি)' : ''}</span><span className="sub">{bnDigits(p.phone)}</span></span>
                     <span className={'pill ' + ROLE[p.role][1]}>{ROLE[p.role][0]}</span>
                     {p.role === 'employee' && (
+                      <button type="button" className="icon-btn" aria-label={`${p.full_name}-এর পাসওয়ার্ড রিসেট করুন`} onClick={() => setResetFor(p)} style={{ width: 36 }}>
+                        <Icon name="key" size={18} />
+                      </button>
+                    )}
+                    {p.role === 'employee' && (
                       <button type="button" className="icon-btn" aria-label={`${p.full_name}-এর অ্যাক্সেস বন্ধ করুন`} onClick={() => setConfirm({ person: p, role: 'pending' })} style={{ color: 'var(--red)', width: 36 }}>
                         <Icon name="x" size={18} width={2.2} />
                       </button>
@@ -164,6 +173,7 @@ export default function Admin() {
                 ))}
               </div>
             )}
+            <p className="hint">কর্মচারী পাসওয়ার্ড ভুলে গেলে তার নামের পাশের চাবি আইকন চেপে নতুন পাসওয়ার্ড দিন।</p>
             <p className="hint">নতুন কর্মচারী নিতে: তিনি নিজের মোবাইল থেকে এই ওয়েবসাইটে “নতুন অ্যাকাউন্ট খুলুন” চাপবেন। তারপর এই পাতায় তার নাম এলে “কর্মচারী করুন” চাপুন।</p>
             <ul className="card rules" style={{ listStyle: 'none', margin: 0, padding: '6px 14px' }}>
               <Rule ok>সব পণ্য, দাম ও বাকি খাতা দেখতে পারবে</Rule>
@@ -211,8 +221,46 @@ export default function Admin() {
         onDone={() => { setPinOpen(false); flash('পিন সংরক্ষণ হয়েছে'); load() }} />
       <PasswordModal open={pwOpen} onClose={() => setPwOpen(false)}
         onDone={() => { setPwOpen(false); flash('পাসওয়ার্ড বদলানো হয়েছে') }} />
+      <ResetModal person={resetFor} onClose={() => setResetFor(null)}
+        onDone={() => { const n = resetFor?.full_name; setResetFor(null); flash(`${n}-এর পাসওয়ার্ড বদলানো হয়েছে`) }} />
       <Toast text={toast} />
     </Screen>
+  )
+}
+
+function ResetModal({ person, onClose, onDone }) {
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => { if (person) { setPw(''); setPw2(''); setError('') } }, [person])
+
+  async function submit(e) {
+    e.preventDefault()
+    if (pw.length < 6) { setError('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।'); return }
+    if (pw !== pw2) { setError('দুইবার একই পাসওয়ার্ড লিখুন।'); return }
+    setBusy(true)
+    const { error: err } = await supabase.rpc('reset_staff_password', { target: person.id, new_password: pw })
+    setBusy(false)
+    if (err) { setError(errorText(err)); return }
+    onDone()
+  }
+
+  return (
+    <Modal open={!!person} onClose={onClose} sheet title="পাসওয়ার্ড রিসেট" labelId="reset-title">
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
+        <p className="hint">{person?.full_name} ({bnDigits(person?.phone)})-এর জন্য নতুন লগইন পাসওয়ার্ড দিন। পুরোনো পাসওয়ার্ড আর কাজ করবে না।</p>
+        <label className="field">নতুন পাসওয়ার্ড<PasswordInput autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        <label className="field">নতুন পাসওয়ার্ড আবার লিখুন<PasswordInput autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></label>
+        <p className="hint">সংরক্ষণের পর নতুন পাসওয়ার্ডটা কর্মচারীকে নিজে জানিয়ে দিন। তিনি পরে নিজের “আমার তথ্য” পাতা থেকে এটা বদলে নিতে পারবেন।</p>
+        <ErrorNote>{error}</ErrorNote>
+        <div className="two">
+          <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
+          <button className="btn primary" disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'পাসওয়ার্ড রিসেট করুন'}</button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
