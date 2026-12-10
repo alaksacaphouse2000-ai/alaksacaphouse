@@ -59,12 +59,6 @@ export default function Home() {
           <Link to="/dues"><span className="sub">মোট বাকি</span><span className="v money red">{due === null ? '…' : taka(due)}</span></Link>
         </section>
 
-        <section className="actions" aria-label="দ্রুত কাজ">
-          <Link className="action dark" to="/products/new"><Icon name="camera" size={24} color="#E3C27A" />পণ্য যোগ করুন</Link>
-          <Link className="action" to="/dues"><Icon name="ledger" size={24} color="#A3402B" />বাকি লিখুন</Link>
-          <Link className="action" to="/dues?new=1"><Icon name="users" size={24} color="#0E4F4F" />কাস্টমার যোগ</Link>
-          <Link className="action" to="/categories"><Icon name="grid" size={24} color="#0E4F4F" />{isOwner ? 'ক্যাটাগরি সাজান' : 'ক্যাটাগরি'}</Link>
-        </section>
 
         <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="h2row"><h2 className="h2">ক্যাটাগরি</h2></div>
