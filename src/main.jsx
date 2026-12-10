@@ -17,6 +17,7 @@ import CustomerDue from './pages/CustomerDue.jsx'
 import Admin from './pages/Admin.jsx'
 import { Activity, Reports, ShopSettings, Trash } from './pages/AdminPages.jsx'
 import PriceList from './pages/PriceList.jsx'
+import Sales from './pages/Sales.jsx'
 
 // স্প্ল্যাশ স্ক্রিন: অ্যানিমেশন শেষ হওয়া পর্যন্ত (অন্তত ২.২ সেকেন্ড) থাকে, তারপর মিলিয়ে যায়
 let splashGone = false
@@ -67,6 +68,7 @@ function Routes2({ session, isStaff, isOwner }) {
       <Route path="/dues/:id" element={<CustomerDue />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/price-list" element={<PriceList />} />
+      <Route path="/sales" element={<Sales />} />
       <Route path="/admin/shop" element={isOwner ? <ShopSettings /> : <Navigate to="/admin" replace />} />
       <Route path="/admin/reports" element={isOwner ? <Reports /> : <Navigate to="/admin" replace />} />
       <Route path="/admin/activity" element={isOwner ? <Activity /> : <Navigate to="/admin" replace />} />

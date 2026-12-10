@@ -237,3 +237,29 @@ img { display: block; }
 .home-head .greg { font-size: 17px; font-weight: 600; color: var(--gold-light); }
 .home-head .hijri { font-size: 14px; color: #CFE0DC; }
 .home-head .greet { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(227,194,122,.3); font-size: 15px; color: #CFE0DC; }
+
+/* ---------- দোকানের হিসাব ---------- */
+.acc-hero { position: relative; overflow: hidden; border-radius: 18px; background: linear-gradient(160deg, #136262, #0B3B3B); color: #F4EFDF; }
+.acc-hero::before { content: ''; position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; border: 2px solid var(--gold); opacity: .25; transform: rotate(45deg); border-radius: 12px; }
+.acc-hero::after { content: ''; position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; border: 2px solid var(--gold); opacity: .25; border-radius: 12px; }
+.acc-hero .lbl, .sum-hero .lbl { display: block; font-size: 13px; color: #CFE0DC; }
+.acc-hero .lbl b { color: var(--gold-light); font-weight: 700; }
+.acc-hero .big, .sum-hero .big { display: block; font-size: 34px; font-weight: 700; color: var(--gold-light); line-height: 1.2; margin: 2px 0; }
+.acc-hero .mid, .sum-hero .mid { display: block; font-size: 20px; font-weight: 700; color: #F4EFDF; }
+.acc-hero-top { position: relative; padding: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.acc-hero-top .btn { flex: none; z-index: 1; }
+.acc-hero-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(227,194,122,.25); }
+.acc-hero-bottom > div { padding: 12px 16px; }
+.acc-hero-bottom > div + div { border-left: 1px solid rgba(227,194,122,.25); }
+.acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.acc-card { background: #fff; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--ink); }
+.acc-card .lbl { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.acc-card .val { font-size: 20px; font-weight: 700; }
+.acc-card .val.red { color: var(--red); }
+.acc-card .val.tile { color: var(--tile); }
+.acc-card .val.gold { color: var(--gold-text); }
+.acc-card .note { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.acc-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--mint); color: var(--tile); display: flex; align-items: center; justify-content: center; }
+.acc-ic.rose { background: var(--red-soft); color: var(--red); }
+.acc-ic.gold { background: #F3E6C6; color: var(--gold-text); }
+.sum-hero { border-radius: 16px; background: var(--tile); color: #F4EFDF; padding: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
