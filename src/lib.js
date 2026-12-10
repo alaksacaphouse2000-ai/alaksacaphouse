@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+// এই দুটো তথ্য গোপন নয়: Supabase-এর publishable key ব্রাউজারে দেওয়ার জন্যই বানানো।
+// তথ্যের সুরক্ষা ডেটাবেসের নিরাপত্তা নিয়ম (supabase/schema.sql) দিয়ে হয়।
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://bleenfgjrawepdnnhmso.supabase.co'
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_HSrTNcYhOipUFCM58ACXoQ_vt9TXcm9'
 
 export const configured = Boolean(url && key)
 export const supabase = configured ? createClient(url, key) : null

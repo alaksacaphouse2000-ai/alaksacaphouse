@@ -167,6 +167,19 @@ create policy "owner delete" on public.due_entries for delete to authenticated u
 revoke update on public.products from authenticated;
 grant update (title, description, category_id, subcategory_id, updated_at) on public.products to authenticated;
 
+-- নতুন Supabase প্রজেক্টে টেবিলের অনুমতি নিজে থেকে দেওয়া থাকে না, তাই স্পষ্ট করে দেওয়া হলো
+revoke all on all tables in schema public from anon;
+revoke truncate, references, trigger on all tables in schema public from authenticated;
+grant select on public.categories, public.subcategories, public.products, public.product_photos,
+  public.customers, public.due_entries, public.customer_balances to authenticated;
+grant insert on public.products, public.product_photos, public.customers, public.due_entries to authenticated;
+grant update (name) on public.categories, public.subcategories to authenticated;
+grant update (position) on public.product_photos to authenticated;
+grant update (name, phone, note) on public.customers to authenticated;
+grant update (amount, note, entry_date) on public.due_entries to authenticated;
+grant delete on public.products, public.product_photos, public.customers, public.due_entries to authenticated;
+grant usage on all sequences in schema public to authenticated;
+
 -- ---------- পিন ----------
 create or replace function public.set_my_pin(new_pin text, old_pin text default null)
 returns void language plpgsql security definer set search_path = public, extensions as $$
@@ -198,8 +211,16 @@ begin
   update public.products set buy_price = p_buy, sell_price = p_sell, updated_at = now() where id = p_product;
 end $$;
 
-revoke execute on function public.set_my_pin(text, text) from anon;
-revoke execute on function public.change_price(bigint, numeric, numeric, text) from anon;
+-- লগইন না করে কেউ এই ফাংশনগুলো চালাতে পারবে না
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.my_role() from public, anon;
+revoke execute on function public.is_owner() from public, anon;
+revoke execute on function public.is_staff() from public, anon;
+revoke execute on function public.has_pin() from public, anon;
+revoke execute on function public.set_my_pin(text, text) from public, anon;
+revoke execute on function public.change_price(bigint, numeric, numeric, text) from public, anon;
+grant execute on function public.my_role(), public.is_owner(), public.is_staff(), public.has_pin(),
+  public.set_my_pin(text, text), public.change_price(bigint, numeric, numeric, text) to authenticated;
 
 -- ---------- ছবি রাখার জায়গা ----------
 insert into storage.buckets (id, name, public) values ('product-photos', 'product-photos', false)

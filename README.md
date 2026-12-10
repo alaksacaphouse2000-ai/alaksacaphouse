@@ -8,18 +8,16 @@
 
 ## চালু করার ধাপ
 
-### ১. Supabase
-1. নতুন Supabase প্রজেক্ট খুলুন (Region: Mumbai / ap-south-1)।
-2. **SQL Editor**-এ `supabase/schema.sql` ফাইলের পুরো লেখা বসিয়ে **Run** চাপুন।
-3. **Authentication → Sign In / Providers → Email**-এ গিয়ে **Confirm email** বন্ধ করুন (অ্যাপে মোবাইল নম্বর দিয়ে লগইন হয়, ইমেইল যাচাই লাগে না)।
-4. **Project Settings → API Keys** থেকে Project URL আর Publishable key কপি করুন।
+### ১. Supabase (একবারই)
+ডেটাবেস বসানো হয়ে গেছে (প্রজেক্ট `bleenfgjrawepdnnhmso`)। শুধু একটা সেটিং বাকি:
+
+**Authentication → Sign In / Providers → Email**-এ গিয়ে **Confirm email** বন্ধ করে **Save** করুন। অ্যাপে মোবাইল নম্বর দিয়ে লগইন হয়, তাই ইমেইল যাচাই লাগে না।
+
+নতুন কোনো Supabase প্রজেক্টে বসাতে চাইলে `supabase/schema.sql` ফাইলটি SQL Editor-এ চালান, আর `src/lib.js`-এ URL ও key বদলে দিন (অথবা Vercel-এ `VITE_SUPABASE_URL` ও `VITE_SUPABASE_PUBLISHABLE_KEY` দিন)।
 
 ### ২. Vercel
 1. Vercel-এ **Add New → Project** থেকে এই GitHub রিপোজিটরি Import করুন।
-2. **Environment Variables**-এ দুটো দিন:
-   - `VITE_SUPABASE_URL` = Project URL
-   - `VITE_SUPABASE_PUBLISHABLE_KEY` = Publishable key
-3. **Deploy** চাপুন।
+2. কিছু না বদলে **Deploy** চাপুন।
 
 ### ৩. প্রথমবার ব্যবহার
 1. ওয়েবসাইটে **নতুন অ্যাকাউন্ট খুলুন** চেপে মালিক নিজের নাম, মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলবেন। **প্রথম অ্যাকাউন্টটিই মালিক হয়।**
