@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, phoneToEmail, cleanPhone, errorText } from '../lib.js'
-import { ErrorNote, PasswordInput } from '../components/ui.jsx'
+import { supabase, phoneToEmail, cleanPhone, errorText, isNativeApp, APK_URL } from '../lib.js'
+import { ErrorNote, Icon, PasswordInput } from '../components/ui.jsx'
 
 export function KhatamPattern({ id = 'khatam', opacity = 0.35 }) {
   return (
@@ -82,6 +82,7 @@ export default function Login({ mode }) {
           ? <Link to="/" style={{ alignSelf: 'center', padding: 10, fontSize: 15 }}>আগেই অ্যাকাউন্ট আছে? লগইন করুন</Link>
           : <Link to="/signup" style={{ alignSelf: 'center', padding: 10, fontSize: 15 }}>নতুন অ্যাকাউন্ট খুলুন</Link>}
       </form>
+      {!isNativeApp() && <a href={APK_URL} className="apk-link"><Icon name="download" size={18} />অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন</a>}
       <p className="credit">Designed &amp; Developed by <a href="https://muftiabdussabur.com" target="_blank" rel="noopener">Mufti Abdus Sabur</a></p>
     </div>
   )

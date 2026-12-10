@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase, signedUrls, taka, bnDigits, bnDate } from '../lib.js'
+import { supabase, signedUrls, taka, bnDigits, bnDate, isNativeApp } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { useShop } from '../shop.js'
 import { BackButton, Icon, Loading } from '../components/ui.jsx'
@@ -46,7 +46,9 @@ export default function PriceList() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <BackButton to="/admin" />
           <h1>দামের তালিকা</h1>
-          <button type="button" className="btn small" onClick={() => window.print()}><Icon name="printer" size={18} color="#fff" />প্রিন্ট / PDF</button>
+          {isNativeApp()
+            ? <button type="button" className="btn small" onClick={() => window.Capacitor.Plugins.Share.share({ title: 'দামের তালিকা', url: window.location.href })}><Icon name="printer" size={18} color="#fff" />Chrome-এ খুলুন</button>
+            : <button type="button" className="btn small" onClick={() => window.print()}><Icon name="printer" size={18} color="#fff" />প্রিন্ট / PDF</button>}
         </div>
         <div className="two">
           <label className="field">ক্যাটাগরি
@@ -60,7 +62,9 @@ export default function PriceList() {
             {isOwner && <label className="check"><input type="checkbox" checked={showBuy} onChange={(e) => setShowBuy(e.target.checked)} />কেনা দাম</label>}
           </div>
         </div>
-        <p className="hint">“প্রিন্ট / PDF” চাপার পর প্রিন্টারের জায়গায় “Save as PDF” বেছে নিলে PDF ফাইল হবে।</p>
+        <p className="hint">{isNativeApp()
+          ? 'অ্যাপ থেকে সরাসরি প্রিন্ট হয় না। “Chrome-এ খুলুন” চেপে Chrome বেছে নিন, সেখানে লগইন করে প্রিন্ট বা PDF করুন।'
+          : '“প্রিন্ট / PDF” চাপার পর প্রিন্টারের জায়গায় “Save as PDF” বেছে নিলে PDF ফাইল হবে।'}</p>
       </header>
 
       <main className="content print-sheet">

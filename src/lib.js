@@ -103,3 +103,23 @@ export function daysSince(date) {
   if (!date) return null
   return Math.floor((Date.now() - new Date(date).getTime()) / 86400000)
 }
+
+// অ্যান্ড্রয়েড অ্যাপের ভেতরে চলছে কিনা
+export function isNativeApp() {
+  return Boolean(window.Capacitor?.isNativePlatform?.())
+}
+
+export const APK_URL = 'https://github.com/alaksacaphouse2000-ai/alaksacaphouse/releases/download/apk/alaksacaphouse.apk'
+
+// অ্যাপে ফাইল সংরক্ষণ করে শেয়ার মেনু খোলে (Drive, WhatsApp ইত্যাদিতে পাঠানো যায়)
+export async function shareFileInApp(blob, fileName) {
+  const { Filesystem, Share } = window.Capacitor.Plugins
+  const data = await new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result).split(',')[1])
+    r.onerror = reject
+    r.readAsDataURL(blob)
+  })
+  const { uri } = await Filesystem.writeFile({ path: fileName, data, directory: 'CACHE' })
+  await Share.share({ title: fileName, files: [uri] })
+}

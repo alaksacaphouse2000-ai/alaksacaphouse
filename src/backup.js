@@ -1,4 +1,4 @@
-import { supabase } from './lib.js'
+import { supabase, isNativeApp, shareFileInApp } from './lib.js'
 
 const bold = (value) => ({ value, fontWeight: 'bold' })
 
@@ -57,10 +57,13 @@ export async function downloadBackup(shopName = 'আল আকসা ক্য�
 
   const { default: writeExcelFile } = await import('write-excel-file/browser')
   const stamp = new Date().toISOString().slice(0, 10)
-  await writeExcelFile([
+  const fileName = `${shopName} ব্যাকআপ ${stamp}.xlsx`
+  const file = writeExcelFile([
     { sheet: 'পণ্য', data: products, stickyRowsCount: 1, columns: [{ width: 6 }, { width: 30 }, { width: 16 }, { width: 18 }, { width: 10 }, { width: 10 }, { width: 10 }, { width: 8 }, { width: 40 }, { width: 12 }, { width: 14 }] },
     { sheet: 'কাস্টমার ও বাকি', data: customers, stickyRowsCount: 1, columns: [{ width: 24 }, { width: 16 }, { width: 24 }, { width: 12 }, { width: 12 }, { width: 12 }] },
     { sheet: 'লেনদেন', data: entries, stickyRowsCount: 1, columns: [{ width: 12 }, { width: 24 }, { width: 8 }, { width: 10 }, { width: 30 }] },
     { sheet: 'ক্যাটাগরি', data: categories, stickyRowsCount: 1, columns: [{ width: 20 }, { width: 22 }] },
-  ]).toFile(`${shopName} ব্যাকআপ ${stamp}.xlsx`)
+  ])
+  if (isNativeApp()) await shareFileInApp(await file.toBlob(), fileName.replace(/\s+/g, '-'))
+  else await file.toFile(fileName)
 }

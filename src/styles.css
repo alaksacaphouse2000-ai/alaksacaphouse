@@ -263,3 +263,4 @@ img { display: block; }
 .acc-ic.rose { background: var(--red-soft); color: var(--red); }
 .acc-ic.gold { background: #F3E6C6; color: var(--gold-text); }
 .sum-hero { border-radius: 16px; background: var(--tile); color: #F4EFDF; padding: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.apk-link { align-self: center; margin: 4px auto 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; background: var(--mint); color: var(--tile); text-decoration: none; font-size: 15px; font-weight: 600; width: fit-content; }

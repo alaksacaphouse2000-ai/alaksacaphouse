@@ -1,0 +1,80 @@
+# অ্যান্ড্রয়েড অ্যাপ (APK) বানিয়ে GitHub Releases-এ "apk" নামে রাখে
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install
+        run: npm ci
+
+      - name: Build web
+        run: npm run build
+
+      - name: Sync Android project
+        run: npx cap sync android
+
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > android/app/release.jks
+            PASS="$KS_PASS"
+          else
+            # স্থায়ী চাবি দেওয়া না থাকলে এই বিল্ডের জন্য নতুন চাবি
+            PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore android/app/release.jks -alias alaksacaphouse -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Al Aqsa Cap House, O=Al Aqsa Cap House, C=BD"
+            echo "::warning::স্থায়ী সাইন করার চাবি (ANDROID_KEYSTORE_BASE64) দেওয়া নেই, তাই এই APK নতুন চাবিতে সাইন হলো।"
+          fi
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=alaksacaphouse\nkeyPassword=%s\n' "$PASS" "$PASS" > android/app/keystore.properties
+
+      - name: Build APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../alaksacaphouse.apk
+          ls -la ../alaksacaphouse.apk
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view apk >/dev/null 2>&1 || gh release create apk --title "আল আকসা ক্যাপ হাউজ অ্যাপ" --notes "অ্যান্ড্রয়েড অ্যাপ। নিচের alaksacaphouse.apk ফাইলটি ডাউনলোড করে মোবাইলে ইনস্টল করুন।" --latest
+          gh release upload apk alaksacaphouse.apk --clobber
+          gh release edit apk --notes "অ্যান্ড্রয়েড অ্যাপ, সংস্করণ 1.0.${{ github.run_number }}। নিচের alaksacaphouse.apk ফাইলটি ডাউনলোড করে মোবাইলে ইনস্টল করুন।"

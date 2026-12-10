@@ -1,0 +1,12 @@
+{
+  "appId": "com.alaksacaphouse.app",
+  "appName": "আল আকসা ক্যাপ হাউজ",
+  "webDir": "dist",
+  "server": {
+    "url": "https://alaksacaphouse.vercel.app",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0E4F4F"
+  }
+}

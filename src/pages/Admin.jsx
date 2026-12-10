@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { supabase, bnDigits, bnNum, errorText, toAscii } from '../lib.js'
+import { supabase, bnDigits, bnNum, errorText, toAscii, isNativeApp, APK_URL } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { useShop } from '../shop.js'
 import { downloadBackup } from '../backup.js'
@@ -20,7 +20,7 @@ function Rule({ ok, children }) {
 }
 
 // অ্যাডমিন পাতার একেকটি সারি: আইকন, নাম, ছোট বিবরণ, ডানে তীর বা লেবেল
-function MenuRow({ to, onClick, icon, title, note, badge, tone = 'mint', busy }) {
+function MenuRow({ to, href, onClick, icon, title, note, badge, tone = 'mint', busy }) {
   const inner = (
     <>
       <span className={'menu-ic ' + tone}><Icon name={icon} size={22} /></span>
@@ -29,6 +29,7 @@ function MenuRow({ to, onClick, icon, title, note, badge, tone = 'mint', busy })
       {busy ? <span className="sub">অপেক্ষা করুন…</span> : <Icon name="chev" size={18} color="#4E5F5C" />}
     </>
   )
+  if (href) return <a href={href} className="row menu-row" target="_blank" rel="noopener">{inner}</a>
   return to
     ? <Link to={to} className="row menu-row">{inner}</Link>
     : <button type="button" className="row menu-row" onClick={onClick} disabled={busy}>{inner}</button>
@@ -188,6 +189,12 @@ export default function Admin() {
       {!isOwner && (
         <Section title="দোকান">
           <MenuRow to="/price-list" icon="printer" title="দামের তালিকা" note="কাস্টমারকে দেখানোর মতো, ছবিসহ" />
+        </Section>
+      )}
+
+      {!isNativeApp() && (
+        <Section title="মোবাইল অ্যাপ">
+          <MenuRow href={APK_URL} icon="download" title="অ্যান্ড্রয়েড অ্যাপ (APK) ডাউনলোড" note="কর্মচারীদের মোবাইলেও এই লিংক দিয়ে বসানো যাবে" />
         </Section>
       )}
 
