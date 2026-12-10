@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 
 const PATHS = {
@@ -59,9 +59,7 @@ export function Screen({ title, back, right, children, nav = true, footer }) {
   return (
     <div className="screen">
       <header className="topbar">
-        {back && (
-          <Link to={back} className="icon-btn back" aria-label="ফিরে যান"><Icon name="back" size={24} /></Link>
-        )}
+        {back && <BackButton to={back} />}
         <h1>{title}</h1>
         {right}
       </header>
@@ -141,5 +139,22 @@ export function PasswordInput({ pin = false, ...props }) {
         <Icon name={show ? 'eyeOff' : 'eye'} size={22} />
       </button>
     </span>
+  )
+}
+
+// ফিরে যান: অ্যাপের ভেতরে যেখান থেকে এসেছেন সেখানে; সরাসরি লিংকে এলে উপরের ধাপে
+export function useGoBack(fallback) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  return () => (location.key !== 'default' ? navigate(-1) : navigate(fallback, { replace: true }))
+}
+
+export function BackButton({ to }) {
+  const goBack = useGoBack(to)
+  return (
+    <a href={to} className="icon-btn back" aria-label="ফিরে যান"
+      onClick={(e) => { e.preventDefault(); goBack() }}>
+      <Icon name="back" size={24} />
+    </a>
   )
 }

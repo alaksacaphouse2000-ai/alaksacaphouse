@@ -176,3 +176,12 @@ img { display: block; }
 .pw input { padding-right: 52px !important; }
 .pw-eye { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .pw-eye[aria-pressed="true"] { color: var(--tile); }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid-tile { position: relative; min-height: 96px; padding: 14px; border-radius: 16px; background: #fff; text-decoration: none; color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; gap: 8px; overflow: hidden; }
+.grid-tile::after { content: ''; position: absolute; top: -18px; right: -18px; width: 56px; height: 56px; transform: rotate(45deg); border: 1.5px solid var(--gold); opacity: .35; border-radius: 6px; }
+.grid-tile .name { position: relative; font-family: var(--serif); font-size: 19px; line-height: 1.3; }
+.grid-tile .count { font-size: 13px; color: var(--muted); }
+.grid-tile.sub { min-height: 80px; }
+.grid-tile.sub .name { font-family: var(--sans); font-size: 16px; font-weight: 600; }
+.grid-tile:active { background: var(--mint); }
+@media (min-width: 440px) { .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

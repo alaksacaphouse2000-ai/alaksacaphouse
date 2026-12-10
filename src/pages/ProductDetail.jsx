@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { supabase, signedUrls, taka, errorText, parseAmount, toAscii, bnDigits } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast } from '../components/ui.jsx'
+import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast, useGoBack } from '../components/ui.jsx'
 import { deleteProduct } from './Products.jsx'
 
 export default function ProductDetail() {
   const { id } = useParams()
   const { isOwner } = useAuth()
-  const navigate = useNavigate()
   const [p, setP] = useState(null)
   const [urls, setUrls] = useState({})
   const [active, setActive] = useState(0)
@@ -19,6 +18,7 @@ export default function ProductDetail() {
   const [toast, setToast] = useState('')
   const [priceOpen, setPriceOpen] = useState(false)
 
+  const goBack = useGoBack('/products')
   const load = useCallback(async () => {
     const { data } = await supabase.from('products')
       .select('id, title, description, buy_price, sell_price, category_id, subcategory_id, categories(name), subcategories(name), product_photos(id, path, position)')
@@ -35,7 +35,7 @@ export default function ProductDetail() {
     setBusy(true)
     try {
       await deleteProduct(p)
-      navigate('/products', { replace: true })
+      goBack()
     } catch (err) {
       setError(errorText(err))
       setAskDelete(false)
@@ -53,7 +53,7 @@ export default function ProductDetail() {
   const profit = Number(p.sell_price) - Number(p.buy_price)
 
   return (
-    <Screen title="পণ্যের বিস্তারিত" back={`/products${p.category_id ? `?cat=${p.category_id}` : ''}`} nav={!isOwner}
+    <Screen title="পণ্যের বিস্তারিত" back={`/products${p.category_id ? `?cat=${p.category_id}${p.subcategory_id ? `&sub=${p.subcategory_id}` : ''}` : ''}`} nav={!isOwner}
       footer={isOwner && (
         <div className="bottom-bar two">
           <Link className="btn" to={`/products/${p.id}/edit`}><Icon name="edit" size={20} color="#fff" />এডিট করুন</Link>
