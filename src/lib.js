@@ -76,11 +76,18 @@ export async function compressImage(file, max = 1600, quality = 0.85) {
   }
 }
 
+// ওয়েবসাইটের ভেতরের নমুনা ছবি ("/samples/…") সরাসরি দেখানো হয়; বাকিগুলো Supabase থেকে
+export function isStoredPhoto(path) {
+  return Boolean(path) && !path.startsWith('/') && !/^https?:/.test(path)
+}
+
 export async function signedUrls(paths) {
-  const list = [...new Set(paths.filter(Boolean))]
-  if (!list.length) return {}
-  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(list, 60 * 60)
+  const all = [...new Set(paths.filter(Boolean))]
   const map = {}
+  for (const p of all) if (!isStoredPhoto(p)) map[p] = p
+  const list = all.filter(isStoredPhoto)
+  if (!list.length) return map
+  const { data } = await supabase.storage.from(BUCKET).createSignedUrls(list, 60 * 60)
   for (const item of data || []) if (item.signedUrl) map[item.path] = item.signedUrl
   return map
 }

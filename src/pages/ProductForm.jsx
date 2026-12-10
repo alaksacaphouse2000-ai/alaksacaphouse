@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { supabase, signedUrls, compressImage, errorText, parseAmount, BUCKET, bnDigits } from '../lib.js'
+import { supabase, signedUrls, compressImage, errorText, parseAmount, BUCKET, bnDigits, isStoredPhoto } from '../lib.js'
 import { ErrorNote, Icon, Loading, Modal, Screen } from '../components/ui.jsx'
 
 const MAX_PHOTOS = 10
@@ -103,7 +103,8 @@ export default function ProductForm() {
         const gone = existing.filter((p) => removed.includes(p.id))
         const { error: err } = await supabase.from('product_photos').delete().in('id', removed)
         if (err) throw err
-        await supabase.storage.from(BUCKET).remove(gone.map((p) => p.path))
+        const stored = gone.map((p) => p.path).filter(isStoredPhoto)
+        if (stored.length) await supabase.storage.from(BUCKET).remove(stored)
       }
 
       let position = keptExisting.reduce((m, p) => Math.max(m, p.position), -1) + 1

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase, signedUrls, taka, bnNum, errorText, BUCKET } from '../lib.js'
+import { supabase, signedUrls, taka, bnNum, errorText, BUCKET, isStoredPhoto } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { BackButton, ConfirmDelete, ErrorNote, Icon, Loading, Nav, Thumb, Toast } from '../components/ui.jsx'
 
 export async function deleteProduct(product) {
-  const paths = (product.product_photos || []).map((p) => p.path)
+  const paths = (product.product_photos || []).map((p) => p.path).filter(isStoredPhoto)
   const { error } = await supabase.from('products').delete().eq('id', product.id)
   if (error) throw error
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths)
