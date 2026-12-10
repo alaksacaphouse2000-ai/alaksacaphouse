@@ -13,7 +13,7 @@
 
 **Authentication → Sign In / Providers → Email**-এ গিয়ে **Confirm email** বন্ধ করে **Save** করুন। অ্যাপে মোবাইল নম্বর দিয়ে লগইন হয়, তাই ইমেইল যাচাই লাগে না।
 
-নতুন কোনো Supabase প্রজেক্টে বসাতে চাইলে `supabase/schema.sql` ফাইলটি SQL Editor-এ চালান, আর `src/lib.js`-এ URL ও key বদলে দিন (অথবা Vercel-এ `VITE_SUPABASE_URL` ও `VITE_SUPABASE_PUBLISHABLE_KEY` দিন)।
+নতুন কোনো Supabase প্রজেক্টে বসাতে চাইলে `supabase/schema.sql` আর তারপর `supabase/migrations/002_admin_features.sql` ফাইলটি SQL Editor-এ চালান, আর `src/lib.js`-এ URL ও key বদলে দিন (অথবা Vercel-এ `VITE_SUPABASE_URL` ও `VITE_SUPABASE_PUBLISHABLE_KEY` দিন)।
 
 ### ২. Vercel
 1. Vercel-এ **Add New → Project** থেকে এই GitHub রিপোজিটরি Import করুন।
