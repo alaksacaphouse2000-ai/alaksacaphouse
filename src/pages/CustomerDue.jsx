@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { supabase, taka, bnDigits, bnDate, parseAmount, errorText, waLink, daysSince } from '../lib.js'
+import { supabase, taka, bnDigits, bnDate, parseAmount, errorText, waLink, daysSince, cleanPhone } from '../lib.js'
 import { useShop } from '../shop.js'
 import { useAuth } from '../auth.jsx'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, Screen, Toast } from '../components/ui.jsx'
@@ -22,6 +22,8 @@ export default function CustomerDue() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [toast, setToast] = useState('')
+  const [menu, setMenu] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   const load = useCallback(async () => {
     const [{ data: c }, { data: e }] = await Promise.all([
@@ -67,6 +69,26 @@ export default function CustomerDue() {
   const backTo = customer.party_type === 'supplier' ? '/dues?filter=supplier' : '/dues'
   const lastIn = entries.find((x) => x.kind === 'payment')?.entry_date ?? entries[entries.length - 1]?.entry_date
 
+  // গ্রাহককে পাঠানোর মতো হিসাবের সারাংশ (শেষ ১০টি লেনদেন)
+  const statement = [
+    `আসসালামু আলাইকুম ${customer.name}।`,
+    `${shop.name}-এর হিসাব (${bnDate(today())}):`,
+    ...entries.slice(0, 10).reverse().map((x) => `• ${bnDate(x.entry_date)}: ${x.kind === 'due' ? 'দিলাম' : 'পেলাম'} ${taka(x.amount)}${x.note ? ` (${x.note})` : ''}`),
+    balance > 0 ? `মোট বাকি: ${taka(balance)}` : balance < 0 ? `আপনার পাওনা: ${taka(-balance)}` : 'হিসাব সমান, কোনো বাকি নেই।',
+    'জাযাকাল্লাহু খাইরান।',
+  ].join('\n')
+
+  async function shareStatement() {
+    setMenu(false)
+    try {
+      if (navigator.share) { await navigator.share({ text: statement }); return }
+      await navigator.clipboard.writeText(statement)
+      flash('হিসাব কপি হয়েছে')
+    } catch (err) {
+      if (err?.name !== 'AbortError') flash('শেয়ার করা গেল না')
+    }
+  }
+
   const ACTIONS = (
       <div className="action-bar">
         <button type="button" className="btn danger" onClick={() => setKind('due')}><Icon name="up" size={20} width={2.4} />দিলাম</button>
@@ -75,11 +97,47 @@ export default function CustomerDue() {
   )
 
   return (
-    <Screen title={customer.name} back={backTo} dock={ACTIONS} right={customer.phone && (
-      <a href={`tel:${customer.phone}`} className="icon-btn mint" aria-label={`${customer.name}-কে ফোন করুন`} style={{ borderRadius: 22, width: 44, height: 44 }}>
-        <Icon name="phone" size={20} />
-      </a>
-    )}>
+    <Screen title={customer.name} back={backTo} dock={ACTIONS} right={
+      <div className="top-actions">
+        {customer.phone && (
+          <a href={`tel:${customer.phone}`} className="icon-btn mint" aria-label={`${customer.name}-কে ফোন করুন`} style={{ borderRadius: 22, width: 44, height: 44 }}>
+            <Icon name="phone" size={20} />
+          </a>
+        )}
+        <button type="button" className="icon-btn mint" aria-label="আরও অপশন" aria-haspopup="menu" aria-expanded={menu}
+          style={{ borderRadius: 22, width: 44, height: 44 }} onClick={() => setMenu(!menu)}>
+          <Icon name="more" size={22} width={2} />
+        </button>
+        {menu && (
+          <>
+            <div className="menu-overlay" onClick={() => setMenu(false)} aria-hidden="true" />
+            <div className="menu-pop" role="menu" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
+              {isOwner && (
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); setEditing(true) }}>
+                  <Icon name="edit" size={20} />তথ্য এডিট করুন
+                </button>
+              )}
+              {customer.phone && (
+                <a role="menuitem" target="_blank" rel="noopener" href={waLink(customer.phone, statement)} onClick={() => setMenu(false)}>
+                  <Icon name="whatsapp" size={20} />WhatsApp-এ হিসাব পাঠান
+                </a>
+              )}
+              <button type="button" role="menuitem" onClick={shareStatement}>
+                <Icon name="share" size={20} />হিসাব শেয়ার/কপি করুন
+              </button>
+              {isOwner && (
+                <>
+                  <hr />
+                  <button type="button" role="menuitem" className="danger" onClick={() => { setMenu(false); setDeleteCustomer(true) }}>
+                    <Icon name="trash" size={20} />এই {who}কে মুছে ফেলুন
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    }>
       <div className="sub" style={{ fontSize: 15, marginTop: -6 }}>
         {who} · মোবাইল: {customer.phone ? bnDigits(customer.phone) : 'দেওয়া নেই'}{customer.note ? ` · ${customer.note}` : ''}
       </div>
@@ -138,16 +196,13 @@ export default function CustomerDue() {
         </p>
       </section>
 
-      {isOwner && (
-        <button type="button" className="btn white" style={{ color: 'var(--red)', minHeight: 46, fontSize: 15 }} onClick={() => setDeleteCustomer(true)}>
-          <Icon name="trash" size={18} color="#A3402B" />এই {who}কে মুছে ফেলুন
-        </button>
-      )}
       <EntryModal kind={kind} party={customer} balance={balance} onClose={() => setKind(null)}
         onSaved={(k) => { setKind(null); flash(k === 'due' ? 'দিলাম লেখা হয়েছে' : 'পেলাম লেখা হয়েছে'); load() }} />
       <ConfirmDelete open={!!toDelete} busy={busy} onClose={() => setToDelete(null)} onConfirm={removeEntry}
         title="এই লেনদেনটি মুছে ফেলবেন?"
         text={toDelete ? `${bnDate(toDelete.entry_date)} তারিখের ${taka(toDelete.amount)} ${KIND[toDelete.kind]}-এর হিসাব মুছে যাবে।` : ''} />
+      <EditPartyModal open={editing} party={customer} onClose={() => setEditing(false)}
+        onSaved={() => { setEditing(false); flash('তথ্য বদলানো হয়েছে'); load() }} />
       <ConfirmDelete open={deleteCustomer} busy={busy} onClose={() => setDeleteCustomer(false)} onConfirm={removeCustomer}
         title={`${who}কে মুছে ফেলবেন?`}
         text={`${customer.name} আর তার সব হিসাব রিসাইকেল বিনে যাবে। ৩০ দিনের মধ্যে অ্যাডমিন পাতা থেকে ফেরত আনা যাবে।`} />
@@ -213,6 +268,52 @@ function EntryModal({ kind, party, balance, onClose, onSaved }) {
         <div className="two">
           <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
           <button className={'btn ' + (gave ? 'danger' : 'green')} disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function EditPartyModal({ open, party, onClose, onSaved }) {
+  const [type, setType] = useState(party.party_type)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [note, setNote] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (open) { setType(party.party_type || 'customer'); setName(party.name); setPhone(party.phone ? bnDigits(party.phone) : ''); setNote(party.note || ''); setError('') }
+  }, [open, party])
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!name.trim()) { setError('নাম লিখুন।'); return }
+    const digits = cleanPhone(phone)
+    if (digits && digits.length < 11) { setError('১১ অঙ্কের মোবাইল নম্বর দিন।'); return }
+    setBusy(true)
+    const { error: err } = await supabase.from('customers')
+      .update({ name: name.trim(), phone: digits, note: note.trim(), party_type: type }).eq('id', party.id)
+    setBusy(false)
+    if (err) { setError(errorText(err)); return }
+    onSaved()
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} sheet title="তথ্য এডিট করুন" labelId="edit-party-title">
+      <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
+        <div className="seg" role="group" aria-label="ধরন">
+          <button type="button" className={type === 'customer' ? 'on' : ''} aria-pressed={type === 'customer'} onClick={() => setType('customer')}>কাস্টমার</button>
+          <button type="button" className={type === 'supplier' ? 'on' : ''} aria-pressed={type === 'supplier'} onClick={() => setType('supplier')}>সাপ্লায়ার</button>
+        </div>
+        <label className="field">নাম<input value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="field">মোবাইল নম্বর<input type="tel" inputMode="numeric" placeholder="০১XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="field">ঠিকানা বা নোট<input value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <p className="hint" style={{ fontSize: 13 }}>আগের সব লেনদেন যেমন আছে তেমনই থাকবে।</p>
+        <ErrorNote>{error}</ErrorNote>
+        <div className="two">
+          <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
+          <button className="btn primary" disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
         </div>
       </form>
     </Modal>

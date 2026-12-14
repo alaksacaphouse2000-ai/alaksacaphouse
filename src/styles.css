@@ -316,4 +316,11 @@ img { display: block; }
 .kind-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
 .kind-ico.in { background: var(--green-soft); color: var(--green); }
 .kind-ico.out { background: var(--red-soft); color: var(--red); }
+.top-actions { display: flex; align-items: center; gap: 6px; position: relative; }
+.menu-overlay { position: fixed; inset: 0; z-index: 15; }
+.menu-pop { position: absolute; right: 0; top: 50px; z-index: 16; min-width: 230px; background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(11,38,38,.22); padding: 6px; display: flex; flex-direction: column; }
+.menu-pop button, .menu-pop a { min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 16px; text-align: left; text-decoration: none; }
+.menu-pop button:hover, .menu-pop a:hover, .menu-pop button:focus-visible, .menu-pop a:focus-visible { background: var(--ground); }
+.menu-pop .danger { color: var(--red); }
+.menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; width: auto; }
 @media print { .action-bar { display: none !important; } }
