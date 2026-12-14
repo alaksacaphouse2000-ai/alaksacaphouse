@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, signedUrls, taka, bnNum, errorText, BUCKET, isStoredPhoto } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { BackButton, ConfirmDelete, ErrorNote, Icon, Loading, Nav, Thumb, Toast } from '../components/ui.jsx'
+import { BackButton, ConfirmDelete, Dock, ErrorNote, Icon, Loading, Thumb, Toast } from '../components/ui.jsx'
 
 // মুছে ফেললে পণ্য প্রথমে রিসাইকেল বিনে যায়; ৩০ দিনের মধ্যে ফেরত আনা যায়
 export async function deleteProduct(product) {
@@ -105,8 +105,7 @@ export default function Products() {
         )}
       </main>
 
-      <Link to={newLink} className="fab"><Icon name="plus" size={20} color="#fff" width={2.2} />নতুন পণ্য</Link>
-      <Nav />
+      <Dock><div className="fab-row"><Link to={newLink} className="fab"><Icon name="plus" size={20} color="#fff" width={2.2} />নতুন পণ্য</Link></div></Dock>
     </div>
   )
 }

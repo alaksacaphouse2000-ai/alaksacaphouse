@@ -67,8 +67,15 @@ export default function CustomerDue() {
   const backTo = customer.party_type === 'supplier' ? '/dues?filter=supplier' : '/dues'
   const lastIn = entries.find((x) => x.kind === 'payment')?.entry_date ?? entries[entries.length - 1]?.entry_date
 
+  const ACTIONS = (
+      <div className="action-bar">
+        <button type="button" className="btn danger" onClick={() => setKind('due')}><Icon name="up" size={20} width={2.4} />দিলাম</button>
+        <button type="button" className="btn green" onClick={() => setKind('payment')}><Icon name="downArrow" size={20} width={2.4} />পেলাম</button>
+      </div>
+  )
+
   return (
-    <Screen title={customer.name} back={backTo} right={customer.phone && (
+    <Screen title={customer.name} back={backTo} dock={ACTIONS} right={customer.phone && (
       <a href={`tel:${customer.phone}`} className="icon-btn mint" aria-label={`${customer.name}-কে ফোন করুন`} style={{ borderRadius: 22, width: 44, height: 44 }}>
         <Icon name="phone" size={20} />
       </a>
@@ -136,13 +143,6 @@ export default function CustomerDue() {
           <Icon name="trash" size={18} color="#A3402B" />এই {who}কে মুছে ফেলুন
         </button>
       )}
-      <div style={{ height: 70 }} aria-hidden="true" />
-
-      <div className="action-bar">
-        <button type="button" className="btn danger" onClick={() => setKind('due')}><Icon name="up" size={20} width={2.4} />দিলাম</button>
-        <button type="button" className="btn green" onClick={() => setKind('payment')}><Icon name="downArrow" size={20} width={2.4} />পেলাম</button>
-      </div>
-
       <EntryModal kind={kind} party={customer} balance={balance} onClose={() => setKind(null)}
         onSaved={(k) => { setKind(null); flash(k === 'due' ? 'দিলাম লেখা হয়েছে' : 'পেলাম লেখা হয়েছে'); load() }} />
       <ConfirmDelete open={!!toDelete} busy={busy} onClose={() => setToDelete(null)} onConfirm={removeEntry}

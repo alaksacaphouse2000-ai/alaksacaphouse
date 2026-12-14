@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, taka, bnDate, parseAmount, errorText } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, Toast } from '../components/ui.jsx'
+import { ConfirmDelete, Dock, ErrorNote, Icon, Loading, Modal, Toast } from '../components/ui.jsx'
 import { METHODS, INCOME_CATS, EXPENSE_CATS, SALE_CAT, today } from '../hisab.js'
 
 function monthRange(ym) {
@@ -148,12 +148,12 @@ export default function Cashbook() {
           </div>
         </section>
       ))}
-      <div style={{ height: 70 }} aria-hidden="true" />
-
+      <Dock>
       <div className="action-bar">
         <button type="button" className="btn green" onClick={() => setKind('income')}><Icon name="plus" size={20} width={2.4} />আয় লিখুন</button>
         <button type="button" className="btn danger" onClick={() => setKind('expense')}><Icon name="minus" size={20} width={2.4} />ব্যয় লিখুন</button>
       </div>
+      </Dock>
 
       <CashModal kind={kind} onClose={() => setKind(null)}
         onSaved={(k, d) => { setKind(null); flash(k === 'income' ? 'আয় লেখা হয়েছে' : 'ব্যয় লেখা হয়েছে'); if (d.slice(0, 7) !== ym) setYm(d.slice(0, 7)); else load() }} />

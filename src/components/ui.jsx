@@ -67,7 +67,11 @@ export function Nav() {
   )
 }
 
-export function Screen({ title, back, right, children, nav = true, footer }) {
+export function Dock({ children, nav = true }) {
+  return <div className="dock">{children}{nav && <Nav />}</div>
+}
+
+export function Screen({ title, back, right, children, nav = true, footer, dock }) {
   return (
     <div className="screen">
       <header className="topbar">
@@ -77,7 +81,7 @@ export function Screen({ title, back, right, children, nav = true, footer }) {
       </header>
       <main className="content">{children}</main>
       {footer}
-      {nav && <Nav />}
+      {dock ? <Dock nav={nav}>{dock}</Dock> : nav && <Nav />}
     </div>
   )
 }

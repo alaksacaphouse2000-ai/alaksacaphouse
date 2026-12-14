@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, taka, bnDigits, bnNum, cleanPhone, errorText, daysSince } from '../lib.js'
-import { ErrorNote, Icon, Loading, Modal, Screen } from '../components/ui.jsx'
+import { Dock, ErrorNote, Icon, Loading, Modal, Screen } from '../components/ui.jsx'
 import Cashbook from './Cashbook.jsx'
 import { partyLabel } from '../hisab.js'
 
@@ -74,7 +74,7 @@ export default function Dues() {
   const tab = params.get('tab') === 'cash' ? 'cash' : 'party'
 
   return (
-    <Screen title="হিসাব খাতা">
+    <Screen title="হিসাব খাতা" nav={false}>
       <div className="seg big" role="tablist" aria-label="হিসাব খাতার অংশ">
         <button type="button" role="tab" aria-selected={tab === 'party'} className={tab === 'party' ? 'on' : ''}
           onClick={() => setParams({}, { replace: true })}>কাস্টমার ও সাপ্লায়ার</button>
@@ -157,10 +157,13 @@ function Parties({ params, setParams }) {
           ))}
         </div>
       )}
-      <div style={{ height: 64 }} aria-hidden="true" />
-      <button type="button" className="fab gold" onClick={() => set({ ...(filter !== 'all' ? { filter } : {}), new: '1' })}>
-        <Icon name="plus" size={20} width={2.4} />নতুন কাস্টমার/সাপ্লায়ার
-      </button>
+      <Dock>
+        <div className="fab-row">
+          <button type="button" className="fab gold" onClick={() => set({ ...(filter !== 'all' ? { filter } : {}), new: '1' })}>
+            <Icon name="plus" size={20} width={2.4} />নতুন কাস্টমার/সাপ্লায়ার
+          </button>
+        </div>
+      </Dock>
       <CustomerModal open={adding} defaultType={filter === 'supplier' ? 'supplier' : 'customer'}
         onClose={() => set(filter !== 'all' ? { filter } : {})} onSaved={(id) => navigate(`/dues/${id}`, { replace: true })} />
     </>
