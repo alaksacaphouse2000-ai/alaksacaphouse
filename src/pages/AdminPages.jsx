@@ -249,6 +249,7 @@ export function ShopSettings() {
   const [address, setAddress] = useState('')
   const [phone, setPhone] = useState('')
   const [logo, setLogo] = useState(null) // { file, url }
+  const [useAppLogo, setUseAppLogo] = useState(false) // নিজের লোগো সরিয়ে অ্যাপের লোগোতে ফেরা
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -272,11 +273,14 @@ export function ShopSettings() {
         const { error: upErr } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg' })
         if (upErr) throw upErr
         update.logo_path = path
+      } else if (useAppLogo) {
+        update.logo_path = null
       }
       const { error: err } = await supabase.from('shop_settings').update(update).eq('id', 1)
       if (err) throw err
-      if (logo && shop.logo_path && isStoredPhoto(shop.logo_path)) await supabase.storage.from(BUCKET).remove([shop.logo_path])
+      if ((logo || useAppLogo) && shop.logo_path && isStoredPhoto(shop.logo_path)) await supabase.storage.from(BUCKET).remove([shop.logo_path])
       setLogo(null)
+      setUseAppLogo(false)
       await loadShop(true)
       flash('দোকানের তথ্য সংরক্ষণ হয়েছে')
     } catch (err) {
@@ -286,23 +290,31 @@ export function ShopSettings() {
   }
 
   if (!ready) return <Screen title="দোকানের তথ্য" back="/admin"><Loading /></Screen>
-  const logoUrl = logo?.url || shop.logo_url
+  const custom = logo?.url || (!useAppLogo && shop.logo_url)
+  const logoUrl = custom || '/icon.svg'
 
   return (
     <Screen title="দোকানের তথ্য" back="/admin">
       <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 14 }} noValidate>
         <p className="hint">এই তথ্য হোম পাতায়, দামের তালিকায় আর বাকির তাগাদার বার্তায় দেখাবে।</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          {logoUrl ? <img src={logoUrl} alt="দোকানের লোগো" className="logo-preview" /> : <span className="logo-preview empty">লোগো নেই</span>}
-          <button type="button" className="btn small soft" onClick={() => fileRef.current?.click()}>{logoUrl ? 'লোগো বদলান' : 'লোগো দিন'}</button>
+          <img src={logoUrl} alt="দোকানের লোগো" className="logo-preview" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
+            <span className="sub">{custom ? 'নিজের দেওয়া লোগো' : 'অ্যাপের লোগো'}</span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn small soft" onClick={() => fileRef.current?.click()}>নতুন লোগো দিন</button>
+              {custom && <button type="button" className="btn small soft" onClick={() => { setLogo(null); setUseAppLogo(true) }}>অ্যাপের লোগো ব্যবহার করুন</button>}
+            </div>
+          </div>
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => {
             const f = e.target.files?.[0]; e.target.value = ''
-            if (f) setLogo({ file: f, url: URL.createObjectURL(f) })
+            if (f) { setLogo({ file: f, url: URL.createObjectURL(f) }); setUseAppLogo(false) }
           }} />
         </div>
         <label className="field">দোকানের নাম<input value={name} onChange={(e) => setName(e.target.value)} /></label>
         <label className="field">ঠিকানা<input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="যেমন: বাজার রোড, ইসলামপুর" /></label>
         <label className="field">দোকানের মোবাইল নম্বর<input type="tel" inputMode="numeric" value={phone ? bnDigits(phone) : ''} onChange={(e) => setPhone(e.target.value)} placeholder="০১XXXXXXXXX" /></label>
+        {(logo || useAppLogo) && <p className="hint" style={{ fontSize: 13 }}>লোগো বদলাবে “সংরক্ষণ করুন” চাপার পর।</p>}
         <ErrorNote>{error}</ErrorNote>
         <button className="btn primary block" disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
       </form>
