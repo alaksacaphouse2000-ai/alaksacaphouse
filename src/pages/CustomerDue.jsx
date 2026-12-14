@@ -4,11 +4,10 @@ import { supabase, taka, bnDigits, bnDate, parseAmount, errorText, waLink, daysS
 import { useShop } from '../shop.js'
 import { useAuth } from '../auth.jsx'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, Screen, Toast } from '../components/ui.jsx'
+import { partyLabel, METHODS, today } from '../hisab.js'
 
-function today() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
+// kind: 'due' = দিলাম (মাল বা টাকা দিলাম → পাবো বাড়ে), 'payment' = পেলাম (টাকা বা মাল পেলাম → পাবো কমে)
+const KIND = { due: 'দিলাম', payment: 'পেলাম' }
 
 export default function CustomerDue() {
   const { id } = useParams()
@@ -17,7 +16,7 @@ export default function CustomerDue() {
   const navigate = useNavigate()
   const [customer, setCustomer] = useState(null)
   const [entries, setEntries] = useState(null)
-  const [kind, setKind] = useState(null) // 'due' | 'payment'
+  const [kind, setKind] = useState(null)
   const [toDelete, setToDelete] = useState(null)
   const [deleteCustomer, setDeleteCustomer] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -26,8 +25,8 @@ export default function CustomerDue() {
 
   const load = useCallback(async () => {
     const [{ data: c }, { data: e }] = await Promise.all([
-      supabase.from('customers').select('id, name, phone, note, deleted_at').eq('id', id).maybeSingle(),
-      supabase.from('due_entries').select('id, kind, amount, note, entry_date, created_at')
+      supabase.from('customers').select('id, name, phone, note, deleted_at, party_type').eq('id', id).maybeSingle(),
+      supabase.from('due_entries').select('id, kind, amount, method, note, entry_date, created_at')
         .eq('customer_id', id).order('entry_date').order('created_at'),
     ])
     if (!c || c.deleted_at) { navigate('/dues', { replace: true }); return }
@@ -62,98 +61,110 @@ export default function CustomerDue() {
     navigate('/dues', { replace: true })
   }
 
-  if (!customer || !entries) return <Screen title="কাস্টমার" back="/dues"><Loading /></Screen>
+  if (!customer || !entries) return <Screen title="হিসাব" back="/dues"><Loading /></Screen>
   const balance = entries[0]?.after ?? 0
+  const who = partyLabel(customer.party_type)
+  const backTo = customer.party_type === 'supplier' ? '/dues?filter=supplier' : '/dues'
+  const lastIn = entries.find((x) => x.kind === 'payment')?.entry_date ?? entries[entries.length - 1]?.entry_date
 
   return (
-    <Screen title={customer.name} back="/dues" right={customer.phone && (
+    <Screen title={customer.name} back={backTo} right={customer.phone && (
       <a href={`tel:${customer.phone}`} className="icon-btn mint" aria-label={`${customer.name}-কে ফোন করুন`} style={{ borderRadius: 22, width: 44, height: 44 }}>
         <Icon name="phone" size={20} />
       </a>
     )}>
       <div className="sub" style={{ fontSize: 15, marginTop: -6 }}>
-        মোবাইল: {customer.phone ? bnDigits(customer.phone) : 'দেওয়া নেই'}{customer.note ? ` · ${customer.note}` : ''}
+        {who} · মোবাইল: {customer.phone ? bnDigits(customer.phone) : 'দেওয়া নেই'}{customer.note ? ` · ${customer.note}` : ''}
       </div>
 
       <section className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <span style={{ fontSize: 16 }}>{balance < 0 ? 'অগ্রিম জমা আছে' : 'এখন বাকি আছে'}</span>
-          <span className="money" style={{ fontSize: 30, color: balance > 0 ? 'var(--red)' : 'var(--tile)' }}>{taka(Math.abs(balance))}</span>
+          <span style={{ fontSize: 16 }}>{balance > 0 ? 'মোট পাবো' : balance < 0 ? 'মোট দেবো' : 'হিসাব'}</span>
+          <span className={'money ' + (balance > 0 ? 'red' : balance < 0 ? 'green' : '')} style={{ fontSize: 30 }}>
+            {balance === 0 ? 'সমান' : taka(Math.abs(balance))}
+          </span>
         </div>
-        {balance === 0 && entries.length > 0 && <span className="pill mint" style={{ alignSelf: 'flex-start' }}>সব টাকা আদায় হয়েছে</span>}
+        {balance === 0 && entries.length > 0 && <span className="pill mint" style={{ alignSelf: 'flex-start' }}>সব হিসাব মিটে গেছে</span>}
         {balance > 0 && customer.phone && (
           <a className="btn" style={{ background: '#1F7A4D' }} target="_blank" rel="noopener"
             href={waLink(customer.phone, `আসসালামু আলাইকুম ${customer.name}। ${shop.name}-এ আপনার বাকি ${taka(balance)}। সুবিধামতো সময়ে পরিশোধ করার অনুরোধ রইল। জাযাকাল্লাহু খাইরান।`)}>
-            <Icon name="whatsapp" size={22} color="#fff" />WhatsApp-এ বাকির কথা জানান
+            <Icon name="whatsapp" size={22} color="#fff" />WhatsApp-এ তাগাদা পাঠান
           </a>
         )}
-        {balance > 0 && entries.length > 0 && daysSince(entries.find((x) => x.kind === 'payment')?.entry_date ?? entries[entries.length - 1].entry_date) > 30 && (
+        {balance > 0 && lastIn && daysSince(lastIn) > 30 && (
           <span className="pill rose" style={{ alignSelf: 'flex-start' }}>৩০ দিনের বেশি সময় ধরে কোনো আদায় নেই</span>
         )}
-        <div className="two">
-          <button type="button" className="btn outline-red" onClick={() => setKind('due')}>+ বাকি লিখুন</button>
-          <button type="button" className="btn" onClick={() => setKind('payment')}>আদায় হয়েছে</button>
-        </div>
       </section>
       <ErrorNote>{error}</ErrorNote>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="h2row"><h2 className="h2">লেনদেনের খাতা</h2></div>
         {entries.length === 0 ? (
-          <div className="card empty-note">এখনো কোনো লেনদেন নেই। “বাকি লিখুন” চেপে শুরু করুন।</div>
+          <div className="card empty-note">এখনো কোনো লেনদেন নেই। নিচের “দিলাম” বা “পেলাম” চেপে শুরু করুন।</div>
         ) : (
-          <div className="list">
+          <div className="list ledger">
+            <div className="ledger-row head" aria-hidden="true">
+              <span>তারিখ ও বিবরণ</span><span className="txt-red">দিলাম</span><span className="txt-green">পেলাম</span>
+            </div>
             {entries.map((x) => (
-              <div key={x.id} className="row">
-                <span className={'pill ' + (x.kind === 'due' ? 'rose' : 'mint')}>{x.kind === 'due' ? 'বাকি' : 'আদায়'}</span>
+              <div key={x.id} className="ledger-row">
                 <span className="grow">
-                  <span className="title" style={{ fontSize: 15 }}>{x.note || (x.kind === 'due' ? 'বাকি' : 'টাকা আদায়')}</span>
-                  <span className="sub">{bnDate(x.entry_date)}</span>
-                </span>
-                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                  <span className="money" style={{ fontSize: 16, color: x.kind === 'due' ? 'var(--red)' : 'var(--tile)' }}>
-                    {x.kind === 'due' ? '+' : '−'}{taka(x.amount)}
+                  <span className="title" style={{ fontSize: 15 }}>{bnDate(x.entry_date)}</span>
+                  <span className="sub">{[x.note, x.method].filter(Boolean).join(' · ') || KIND[x.kind]}</span>
+                  <span className="sub" style={{ fontSize: 12 }}>
+                    {x.after > 0 ? `পাবো ${taka(x.after)}` : x.after < 0 ? `দেবো ${taka(-x.after)}` : 'হিসাব সমান'}
                   </span>
-                  <span className="sub" style={{ fontSize: 12 }}>বাকি {taka(x.after)}</span>
                 </span>
+                <span className="amt">{x.kind === 'due' ? <span className="cell red">{taka(x.amount)}</span> : '—'}</span>
+                <span className="amt">{x.kind === 'payment' ? <span className="cell green">{taka(x.amount)}</span> : '—'}</span>
                 {isOwner && (
-                  <button type="button" className="icon-btn" aria-label="লেনদেনটি মুছুন" onClick={() => setToDelete(x)} style={{ color: 'var(--red)', width: 36 }}>
-                    <Icon name="trash" size={18} />
+                  <button type="button" className="icon-btn del" aria-label={`${bnDate(x.entry_date)} তারিখের লেনদেনটি মুছুন`} onClick={() => setToDelete(x)}>
+                    <Icon name="trash" size={16} />
                   </button>
                 )}
               </div>
             ))}
           </div>
         )}
+        <p className="hint" style={{ fontSize: 13, textAlign: 'center' }}>
+          দিলাম = মাল বা টাকা দিলাম (পাবো বাড়ে) · পেলাম = টাকা বা মাল পেলাম (পাবো কমে)
+        </p>
       </section>
 
       {isOwner && (
         <button type="button" className="btn white" style={{ color: 'var(--red)', minHeight: 46, fontSize: 15 }} onClick={() => setDeleteCustomer(true)}>
-          <Icon name="trash" size={18} color="#A3402B" />এই কাস্টমারকে মুছে ফেলুন
+          <Icon name="trash" size={18} color="#A3402B" />এই {who}কে মুছে ফেলুন
         </button>
       )}
+      <div style={{ height: 70 }} aria-hidden="true" />
 
-      <EntryModal kind={kind} customerId={customer.id} onClose={() => setKind(null)}
-        onSaved={(k) => { setKind(null); flash(k === 'due' ? 'বাকি লেখা হয়েছে' : 'আদায় লেখা হয়েছে'); load() }} />
+      <div className="action-bar">
+        <button type="button" className="btn danger" onClick={() => setKind('due')}><Icon name="up" size={20} width={2.4} />দিলাম</button>
+        <button type="button" className="btn green" onClick={() => setKind('payment')}><Icon name="downArrow" size={20} width={2.4} />পেলাম</button>
+      </div>
+
+      <EntryModal kind={kind} party={customer} balance={balance} onClose={() => setKind(null)}
+        onSaved={(k) => { setKind(null); flash(k === 'due' ? 'দিলাম লেখা হয়েছে' : 'পেলাম লেখা হয়েছে'); load() }} />
       <ConfirmDelete open={!!toDelete} busy={busy} onClose={() => setToDelete(null)} onConfirm={removeEntry}
         title="এই লেনদেনটি মুছে ফেলবেন?"
-        text={toDelete ? `${bnDate(toDelete.entry_date)} তারিখের ${taka(toDelete.amount)} ${toDelete.kind === 'due' ? 'বাকি' : 'আদায়'}ের হিসাব মুছে যাবে।` : ''} />
+        text={toDelete ? `${bnDate(toDelete.entry_date)} তারিখের ${taka(toDelete.amount)} ${KIND[toDelete.kind]}-এর হিসাব মুছে যাবে।` : ''} />
       <ConfirmDelete open={deleteCustomer} busy={busy} onClose={() => setDeleteCustomer(false)} onConfirm={removeCustomer}
-        title="কাস্টমারকে মুছে ফেলবেন?"
-        text={`${customer.name} আর তার বাকির হিসাব রিসাইকেল বিনে যাবে। ৩০ দিনের মধ্যে অ্যাডমিন পাতা থেকে ফেরত আনা যাবে।`} />
+        title={`${who}কে মুছে ফেলবেন?`}
+        text={`${customer.name} আর তার সব হিসাব রিসাইকেল বিনে যাবে। ৩০ দিনের মধ্যে অ্যাডমিন পাতা থেকে ফেরত আনা যাবে।`} />
       <Toast text={toast} />
     </Screen>
   )
 }
 
-function EntryModal({ kind, customerId, onClose, onSaved }) {
+function EntryModal({ kind, party, balance, onClose, onSaved }) {
   const [amount, setAmount] = useState('')
+  const [method, setMethod] = useState('নগদ')
   const [note, setNote] = useState('')
   const [date, setDate] = useState(today())
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => { if (kind) { setAmount(''); setNote(''); setDate(today()); setError('') } }, [kind])
+  useEffect(() => { if (kind) { setAmount(''); setMethod('নগদ'); setNote(''); setDate(today()); setError('') } }, [kind])
 
   async function submit(e) {
     e.preventDefault()
@@ -161,31 +172,47 @@ function EntryModal({ kind, customerId, onClose, onSaved }) {
     if (!Number.isFinite(a) || a <= 0) { setError('টাকার পরিমাণ লিখুন।'); return }
     setBusy(true)
     const { error: err } = await supabase.from('due_entries')
-      .insert({ customer_id: customerId, kind, amount: a, note: note.trim(), entry_date: date || today() })
+      .insert({ customer_id: party.id, kind, amount: a, method, note: note.trim(), entry_date: date || today() })
     setBusy(false)
     if (err) { setError(errorText(err)); return }
     onSaved(kind)
   }
 
-  const isDue = kind === 'due'
+  const gave = kind === 'due'
+  const a = parseAmount(amount)
+  const after = balance + (Number.isFinite(a) && a > 0 ? (gave ? a : -a) : 0)
+  const supplier = party.party_type === 'supplier'
+  const hintGave = supplier ? 'যেমন: আগের মালের টাকা পরিশোধ' : 'যেমন: জায়নামাজ ২টি (বাকিতে)'
+  const hintGot = supplier ? 'যেমন: ১০০ পিস টুপি (বাকিতে)' : 'যেমন: আগের বাকির টাকা'
+
   return (
-    <Modal open={!!kind} onClose={onClose} sheet title={isDue ? 'বাকি লিখুন' : 'আদায় লিখুন'} labelId="entry-title">
+    <Modal open={!!kind} onClose={onClose} sheet title={`${gave ? 'দিলাম' : 'পেলাম'} — ${party.name}`} labelId="entry-title">
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} noValidate>
         <label className="field">টাকার পরিমাণ (৳)
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className={'amount-input ' + (gave ? 'red' : 'green')} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
-        <label className="field">{isDue ? 'কী নিলেন (ইচ্ছা হলে)' : 'কীভাবে দিলেন (ইচ্ছা হলে)'}
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={isDue ? 'যেমন: জায়নামাজ ২টি' : 'যেমন: নগদ, বিকাশ'} />
+        <div className="chips" role="group" aria-label="কীভাবে">
+          {METHODS.map((m) => (
+            <button key={m} type="button" className={'chip' + (method === m ? ' on' : '')} aria-pressed={method === m}
+              onClick={() => setMethod(method === m ? '' : m)}>{m}</button>
+          ))}
+        </div>
+        <label className="field">বিবরণ (ইচ্ছা হলে)
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={gave ? hintGave : hintGot} />
         </label>
         <label className="field">তারিখ
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
         </label>
+        <div className="after-note">
+          <span>এরপর</span>
+          <b className={after > 0 ? 'txt-red' : after < 0 ? 'txt-green' : ''}>
+            {after > 0 ? `${taka(after)} পাবো` : after < 0 ? `${taka(-after)} দেবো` : 'হিসাব সমান'}
+          </b>
+        </div>
         <ErrorNote>{error}</ErrorNote>
         <div className="two">
           <button type="button" className="btn soft" onClick={onClose}>বাতিল</button>
-          <button className={'btn ' + (isDue ? 'danger' : 'primary')} disabled={busy}>
-            {busy ? 'সংরক্ষণ হচ্ছে…' : isDue ? 'বাকি লিখুন' : 'আদায় লিখুন'}
-          </button>
+          <button className={'btn ' + (gave ? 'danger' : 'green')} disabled={busy}>{busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}</button>
         </div>
       </form>
     </Modal>

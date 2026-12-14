@@ -264,3 +264,49 @@ img { display: block; }
 .acc-ic.gold { background: #F3E6C6; color: var(--gold-text); }
 .sum-hero { border-radius: 16px; background: var(--tile); color: #F4EFDF; padding: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
 .apk-link { align-self: center; margin: 4px auto 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 12px; background: var(--mint); color: var(--tile); text-decoration: none; font-size: 15px; font-weight: 600; width: fit-content; }
+
+/* ---------- হিসাব খাতা ---------- */
+:root { --green: #17694A; --green-soft: #E2F1E8; }
+.money.green, .txt-green { color: var(--green); }
+.txt-red { color: var(--red); }
+.btn.green { background: var(--green); color: #fff; }
+.seg.big button { min-height: 46px; font-size: 16px; }
+.totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 0; }
+.totals > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; color: var(--ink-2); }
+.totals > div + div { border-left: 1px solid var(--line); }
+.totals .money { font-size: 24px; }
+.avatar.supp { background: #F3E6C6; color: #6E4F0E; }
+.fab.gold { border: 0; background: var(--gold); color: var(--ink); font-weight: 700; box-shadow: 0 6px 16px rgba(11,38,38,.28); }
+.action-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(68px + env(safe-area-inset-bottom)); width: 100%; max-width: 520px; z-index: 6; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 10px 16px; background: linear-gradient(to top, var(--ground) 70%, rgba(238,241,236,0)); }
+.action-bar .btn { min-height: 54px; font-size: 18px; font-weight: 700; }
+.ledger { padding: 0 12px; }
+.ledger-row { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ledger-row:last-child { border-bottom: 0; }
+.ledger-row.head { font-size: 13px; color: var(--muted); padding: 10px 0 6px; }
+.ledger-row.head > span + span { text-align: right; font-weight: 600; }
+.ledger-row.head::after { content: ''; width: 32px; }
+.ledger-row .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ledger-row .amt { text-align: right; color: #8A9592; font-size: 15px; }
+.ledger-row .cell { display: inline-block; padding: 3px 6px; border-radius: 7px; font-weight: 700; font-size: 15px; }
+.ledger-row .cell.red { background: var(--red-soft); color: var(--red); }
+.ledger-row .cell.green { background: var(--green-soft); color: var(--green); }
+.icon-btn.del { width: 32px; height: 36px; color: var(--red); }
+.amount-input { font-size: 26px !important; font-weight: 700; min-height: 58px !important; }
+.amount-input.red { border-color: var(--red) !important; }
+.amount-input.green { border-color: var(--green) !important; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }
+.after-note { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; background: #FBF3DF; font-size: 15px; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; font-size: 17px; }
+.month-nav .icon-btn { width: 40px; height: 40px; }
+.cash-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.cash-sum > div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); }
+.cash-sum > div + div { border-left: 1px solid var(--line); }
+.cash-sum b { font-size: 18px; }
+.cat-bar { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--ground); font-size: 14px; overflow: hidden; }
+.cat-bar > span, .cat-bar > b { position: relative; z-index: 1; }
+.cat-bar > i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red-soft); }
+.day-label { font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 0 4px; }
+.kind-ico { flex: none; width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+.kind-ico.in { background: var(--green-soft); color: var(--green); }
+.kind-ico.out { background: var(--red-soft); color: var(--red); }
+@media print { .action-bar { display: none !important; } }
