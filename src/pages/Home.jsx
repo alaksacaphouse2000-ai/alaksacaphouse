@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, bnNum, taka } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { Icon, Loading, Nav, Toast } from '../components/ui.jsx'
-import { SaleModal, marginRatio, monthStart, profitOf, todayStr } from './Sales.jsx'
+import { Icon, Loading, Nav } from '../components/ui.jsx'
+import { marginRatio, monthStart, profitOf, todayStr } from './Sales.jsx'
 import { useShop } from '../shop.js'
 
 export default function Home() {
@@ -89,12 +89,9 @@ function useToday() {
   return t
 }
 
-// দোকানের হিসাব: আজকের ও এই মাসের বিক্রি-লাভ, পণ্যের মূল্য, বাকি
+// দোকানের হিসাব: শুধু দেখার জন্য ছোট সারাংশ (কোথাও ক্লিক বা অন্য পাতায় যাওয়া নেই)
 function ShopAccounts() {
   const [d, setD] = useState(null)
-  const [adding, setAdding] = useState(false)
-  const [reload, setReload] = useState(0)
-  const [toast, setToast] = useState('')
 
   useEffect(() => {
     const ms = monthStart(), td = todayStr()
@@ -108,69 +105,33 @@ function ShopAccounts() {
       const todays = sales.filter((x) => x.entry_date === td)
       setD({
         m,
-        today: { total: todays.reduce((a, x) => a + Number(x.amount), 0), n: todays.length, ...profitOf(todays, m.ratio) },
+        today: { total: todays.reduce((a, x) => a + Number(x.amount), 0), ...profitOf(todays, m.ratio) },
         month: { total: sales.reduce((a, x) => a + Number(x.amount), 0), ...profitOf(sales, m.ratio) },
         due: (b.data || []).reduce((a, x) => a + Math.max(0, Number(x.balance)), 0),
         owing: (b.data || []).filter((x) => Number(x.balance) > 0).length,
-        dueGiven: (de.data || []).filter((x) => x.kind === 'due').reduce((a, x) => a + Number(x.amount), 0),
         collected: (de.data || []).filter((x) => x.kind === 'payment').reduce((a, x) => a + Number(x.amount), 0),
       })
     })
-  }, [reload])
+  }, [])
 
   const month = new Date().toLocaleDateString('bn-BD', { month: 'long' })
+  const est = (o) => (o.estimated ? ' (আনুমানিক)' : '')
 
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div className="h2row"><h2 className="h2">দোকানের হিসাব</h2><Link to="/sales" style={{ fontSize: 14, padding: '6px 0' }}>বিক্রির খাতা</Link></div>
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }} aria-label="দোকানের হিসাব">
+      <div className="h2row"><h2 className="h2">দোকানের হিসাব</h2></div>
       {!d ? <Loading /> : (
-        <>
-          <div className="acc-hero">
-            <div className="acc-hero-top">
-              <div>
-                <span className="lbl">আজকের বিক্রি</span>
-                <span className="big">{taka(d.today.total)}</span>
-                <span className="lbl">{d.today.estimated ? 'আনুমানিক লাভ' : 'লাভ'} <b>{taka(d.today.profit)}</b>{d.today.n ? ` · ${bnNum(d.today.n)} বার লেখা` : ''}</span>
-              </div>
-              <button type="button" className="btn gold small" onClick={() => setAdding(true)}><Icon name="plus" size={18} width={2.2} />বিক্রি লিখুন</button>
-            </div>
-            <div className="acc-hero-bottom">
-              <div><span className="lbl">{month} মাসে বিক্রি</span><span className="mid">{taka(d.month.total)}</span></div>
-              <div><span className="lbl">{month} মাসে {d.month.estimated ? 'আনুমানিক লাভ' : 'লাভ'}</span><span className="mid">{taka(d.month.profit)}</span></div>
-            </div>
-          </div>
-
-          <div className="acc-grid">
-            <Link to="/dues?filter=due" className="acc-card">
-              <span className="acc-ic rose"><Icon name="ledger" size={20} /></span>
-              <span className="lbl">মোট বাকি পাওনা</span>
-              <span className="val red">{taka(d.due)}</span>
-              <span className="note">{bnNum(d.owing)} জনের কাছে</span>
-            </Link>
-            <Link to="/dues" className="acc-card">
-              <span className="acc-ic"><Icon name="check" size={20} width={2.2} /></span>
-              <span className="lbl">{month} মাসে আদায়</span>
-              <span className="val tile">{taka(d.collected)}</span>
-              <span className="note">নতুন বাকি দেওয়া {taka(d.dueGiven)}</span>
-            </Link>
-            <Link to="/products" className="acc-card">
-              <span className="acc-ic"><Icon name="box" size={20} /></span>
-              <span className="lbl">মোট পণ্যের মূল্য</span>
-              <span className="val">{taka(d.m.buy)}</span>
-              <span className="note">কেনা দামে · বিক্রয় দামে {taka(d.m.sell)}</span>
-            </Link>
-            <div className="acc-card">
-              <span className="acc-ic gold"><Icon name="chart" size={20} /></span>
-              <span className="lbl">সম্ভাব্য লাভ</span>
-              <span className="val gold">{taka(d.m.sell - d.m.buy)}</span>
-              <span className="note">সব পণ্য একটি করে বিক্রি হলে</span>
-            </div>
-          </div>
-        </>
+        <div className="acc-mini">
+          <div className="hl"><span>আজকের বিক্রি</span><b>{taka(d.today.total)}</b></div>
+          <div className="hl"><span>আজকের লাভ{est(d.today)}</span><b>{taka(d.today.profit)}</b></div>
+          <div><span>{month} মাসে বিক্রি</span><b>{taka(d.month.total)}</b></div>
+          <div><span>{month} মাসে লাভ{est(d.month)}</span><b>{taka(d.month.profit)}</b></div>
+          <div><span>মোট বাকি পাওনা · {bnNum(d.owing)} জন</span><b className="red">{taka(d.due)}</b></div>
+          <div><span>{month} মাসে বাকি আদায়</span><b className="tile">{taka(d.collected)}</b></div>
+          <div><span>পণ্যের মূল্য (কেনা দামে)</span><b>{taka(d.m.buy)}</b></div>
+          <div><span>সম্ভাব্য লাভ</span><b className="gold">{taka(d.m.sell - d.m.buy)}</b></div>
+        </div>
       )}
-      <SaleModal open={adding} onClose={() => setAdding(false)}
-        onSaved={() => { setAdding(false); setToast('বিক্রি লেখা হয়েছে'); setTimeout(() => setToast(''), 2200); setReload((r) => r + 1) }} />
-      <Toast text={toast} />
     </section>
   )
 }
