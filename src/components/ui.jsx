@@ -50,7 +50,7 @@ export function Nav() {
     ['/', 'home', 'হোম'],
     ['/categories', 'grid', 'ক্যাটাগরি'],
     ['/products', 'box', 'পণ্য'],
-    ['/dues', 'ledger', 'বাকি খাতা'],
+    ['/dues', 'ledger', 'হিসাব খাতা'],
     ['/admin', 'users', isOwner ? 'অ্যাডমিন' : 'আমার তথ্য'],
   ]
   return (

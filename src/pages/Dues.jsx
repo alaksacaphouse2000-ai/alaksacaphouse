@@ -74,7 +74,7 @@ export default function Dues() {
   const oldCount = (rows || []).filter(isOldDue).length
 
   return (
-    <Screen title="বাকি খাতা" right={
+    <Screen title="হিসাব খাতা" right={
       <button type="button" className="btn small" onClick={() => setParams({ new: '1' })}>
         <Icon name="plus" size={18} color="#fff" width={2.2} />কাস্টমার
       </button>
