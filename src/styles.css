@@ -211,10 +211,10 @@ img { display: block; }
 .pl-head { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; border-bottom: 2px solid var(--gold); }
 .pl-logo { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }
 .pl-name { font-family: var(--serif); font-size: 24px; color: var(--tile); }
-.pl-group { display: flex; flex-direction: column; gap: 8px; break-inside: avoid-page; }
+.pl-group { display: flex; flex-direction: column; gap: 8px; }
 .pl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .pl-rows { display: flex; flex-direction: column; }
-.pl-item { display: flex; flex-direction: column; gap: 2px; break-inside: avoid; }
+.pl-item { display: flex; flex-direction: column; gap: 2px; break-inside: avoid; border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
 .pl-rows .pl-item { flex-direction: row; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px dotted var(--field); gap: 10px; }
 .pl-item img, .pl-noimg { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--ground); }
 .pl-noimg { display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
@@ -222,11 +222,13 @@ img { display: block; }
 .pl-price { font-size: 17px; font-weight: 700; color: var(--tile); }
 @media (min-width: 440px) { .pl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media print {
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 12mm; @bottom-right { content: 'পাতা ' counter(page) ' / ' counter(pages); font-size: 9pt; color: #4E5F5C; } }
   html, body, #root { background: #fff !important; max-width: none; }
   .no-print, .nav, .fab, .toast { display: none !important; }
   .print-sheet { margin: 0; padding: 0; border-radius: 0; }
   .pl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pl-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-item img, .pl-noimg { aspect-ratio: 1 / 1; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .me-card .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -324,3 +326,19 @@ img { display: block; }
 .menu-pop .danger { color: var(--red); }
 .menu-pop hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; width: auto; }
 @media print { .action-bar { display: none !important; } }
+
+/* দামের তালিকা: নতুন নকশা */
+.pl-when { display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex: none; }
+.pl-when b { font-size: 17px; color: var(--tile); }
+.pl-cat { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: var(--tile); background: var(--mint); padding: 6px 10px; border-radius: 8px; break-after: avoid; }
+.pl-cat span, .pl-table th span { font-weight: 400; font-size: 13px; }
+.pl-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
+.pl-tables { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.pl-table { width: 100%; border-collapse: collapse; break-inside: avoid; }
+.pl-table th { text-align: left; background: var(--tile); color: #fff; padding: 7px 10px; font-size: 16px; border-radius: 8px 8px 0 0; }
+.pl-table th span { color: var(--gold-light); }
+.pl-table td { padding: 7px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.pl-table td.num { text-align: right; font-weight: 700; color: var(--tile); white-space: nowrap; }
+.pl-table td.num.muted { color: var(--muted); font-weight: 500; font-size: 13px; }
+.pl-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+@media (min-width: 440px) { .pl-tables { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

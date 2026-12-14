@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase, signedUrls, taka, bnDigits, bnDate, isNativeApp } from '../lib.js'
+import { supabase, signedUrls, taka, bnDigits, bnDate, bnNum, isNativeApp } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { useShop } from '../shop.js'
 import { BackButton, Icon, Loading } from '../components/ui.jsx'
@@ -27,15 +27,25 @@ export default function PriceList() {
       })
   }, [])
 
+  // মূল ক্যাটাগরি ধরে ভাগ; ভেতরে সাব ক্যাটাগরির ক্রমে সাজানো, যাতে এক সারিতে অনেকগুলো পণ্য বসে
   const groups = useMemo(() => {
     if (!products) return []
     const out = []
+    const known = new Set()
     for (const c of cats) {
+      known.add(c.id)
       if (catId && String(c.id) !== String(catId)) continue
-      for (const s of [...c.subcategories].sort((a, b) => a.position - b.position)) {
-        const items = products.filter((p) => p.subcategory_id === s.id)
-        if (items.length) out.push({ key: s.id, title: `${c.name} › ${s.name}`, items })
-      }
+      const subs = [...c.subcategories].sort((a, b) => a.position - b.position)
+      const subName = Object.fromEntries(subs.map((x) => [x.id, x.name]))
+      const order = Object.fromEntries(subs.map((x, i) => [x.id, i]))
+      const items = products.filter((p) => p.category_id === c.id)
+        .map((p) => ({ ...p, sub: subName[p.subcategory_id] || '' }))
+        .sort((a, b) => (order[a.subcategory_id] ?? 999) - (order[b.subcategory_id] ?? 999) || a.title.localeCompare(b.title, 'bn'))
+      if (items.length) out.push({ key: c.id, title: c.name, items })
+    }
+    if (!catId) {
+      const rest = products.filter((p) => !known.has(p.category_id)).map((p) => ({ ...p, sub: '' }))
+      if (rest.length) out.push({ key: 'other', title: 'অন্যান্য', items: rest })
     }
     return out
   }, [cats, products, catId])
@@ -70,21 +80,25 @@ export default function PriceList() {
       <main className="content print-sheet">
         <div className="pl-head">
           <img src={shop.logo_url || '/icon.svg'} alt="" className="pl-logo" />
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <div className="pl-name">{shop.name}</div>
             <div className="sub">{[shop.address, shop.phone && bnDigits(shop.phone)].filter(Boolean).join(' · ')}</div>
-            <div className="sub">দামের তালিকা · {bnDate(new Date())}</div>
+          </div>
+          <div className="pl-when">
+            <b>দামের তালিকা</b>
+            <span className="sub">{bnDate(new Date())}</span>
           </div>
         </div>
         {!products ? <Loading /> : groups.length === 0 ? (
           <div className="card empty-note">এই ক্যাটাগরিতে কোনো পণ্য নেই।</div>
-        ) : groups.map((g) => (
+        ) : showPhotos ? groups.map((g) => (
           <section key={g.key} className="pl-group">
-            <h2 className="h2">{g.title}</h2>
-            <div className={showPhotos ? 'pl-grid' : 'pl-rows'}>
+            <h2 className="pl-cat">{g.title} <span>· {bnNum(g.items.length)}টি পণ্য</span></h2>
+            <div className="pl-grid">
               {g.items.map((p) => (
                 <div key={p.id} className="pl-item">
-                  {showPhotos && (urls[p.cover] ? <img src={urls[p.cover]} alt="" /> : <span className="pl-noimg">ছবি নেই</span>)}
+                  {urls[p.cover] ? <img src={urls[p.cover]} alt="" /> : <span className="pl-noimg">ছবি নেই</span>}
+                  {p.sub && <span className="pl-sub">{p.sub}</span>}
                   <span className="pl-title">{p.title}</span>
                   <span className="pl-price">{taka(p.sell_price)}</span>
                   {showBuy && <span className="sub">কেনা {taka(p.buy_price)}</span>}
@@ -92,7 +106,32 @@ export default function PriceList() {
               ))}
             </div>
           </section>
-        ))}
+        )) : (
+          <div className="pl-tables">
+            {groups.map((g) => (
+              <table key={g.key} className="pl-table">
+                <thead>
+                  <tr><th colSpan={showBuy ? 3 : 2}>{g.title} <span>· {bnNum(g.items.length)}টি পণ্য</span></th></tr>
+                </thead>
+                <tbody>
+                  {g.items.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.title}{p.sub && <span className="pl-sub"> · {p.sub}</span>}</td>
+                      {showBuy && <td className="num muted">কেনা {taka(p.buy_price)}</td>}
+                      <td className="num">{taka(p.sell_price)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ))}
+          </div>
+        )}
+        {products && groups.length > 0 && (
+          <div className="pl-foot">
+            <span>দাম পরিবর্তন হতে পারে · টুপি, আতর, তসবিহ ও ইসলামিক পণ্য</span>
+            <span>মোট {bnNum(groups.reduce((n, g) => n + g.items.length, 0))}টি পণ্য</span>
+          </div>
+        )}
       </main>
     </div>
   )
