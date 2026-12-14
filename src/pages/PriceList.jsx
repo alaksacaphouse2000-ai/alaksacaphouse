@@ -69,7 +69,7 @@ export default function PriceList() {
 
       <main className="content print-sheet">
         <div className="pl-head">
-          {shop.logo_url && <img src={shop.logo_url} alt="" className="pl-logo" />}
+          <img src={shop.logo_url || '/icon.svg'} alt="" className="pl-logo" />
           <div>
             <div className="pl-name">{shop.name}</div>
             <div className="sub">{[shop.address, shop.phone && bnDigits(shop.phone)].filter(Boolean).join(' · ')}</div>

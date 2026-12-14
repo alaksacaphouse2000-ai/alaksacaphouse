@@ -19,7 +19,7 @@ import { Activity, Reports, ShopSettings, Trash } from './pages/AdminPages.jsx'
 import PriceList from './pages/PriceList.jsx'
 import Sales from './pages/Sales.jsx'
 
-// স্প্ল্যাশ স্ক্রিন: অ্যানিমেশন শেষ হওয়া পর্যন্ত (অন্তত ২.২ সেকেন্ড) থাকে, তারপর মিলিয়ে যায়
+// স্প্ল্যাশ স্ক্রিন: অ্যানিমেশন শেষ হওয়া পর্যন্ত (অন্তত ২.৮ সেকেন্ড) থাকে, তারপর মিলিয়ে যায়
 let splashGone = false
 function hideSplash() {
   if (splashGone) return
@@ -27,7 +27,7 @@ function hideSplash() {
   const el = document.getElementById('splash')
   if (!el) return
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const wait = reduce ? 0 : Math.max(0, 2200 - (Date.now() - (window.__splashStart || 0)))
+  const wait = reduce ? 0 : Math.max(0, 2800 - (Date.now() - (window.__splashStart || 0)))
   setTimeout(() => {
     el.classList.add('leave')
     setTimeout(() => el.remove(), 500)

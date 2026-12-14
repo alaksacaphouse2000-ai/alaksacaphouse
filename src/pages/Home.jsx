@@ -43,7 +43,7 @@ export default function Home() {
           </span>
         </div>
         <div className="shop-title">
-          {shop.logo_url && <img src={shop.logo_url} alt="" className="shop-logo" />}
+          <img src={shop.logo_url || '/icon.svg'} alt="" className="shop-logo" />
           <h1>{shop.name}</h1>
         </div>
         <div className="today">
