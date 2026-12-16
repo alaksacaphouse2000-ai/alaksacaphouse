@@ -4,10 +4,12 @@ import { supabase, signedUrls, taka, errorText, parseAmount, toAscii, bnDigits, 
 import { useAuth } from '../auth.jsx'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, PasswordInput, Screen, Toast, useGoBack } from '../components/ui.jsx'
 import { deleteProduct } from './Products.jsx'
+import { usePin } from '../pin.jsx'
 
 export default function ProductDetail() {
   const { id } = useParams()
   const { isOwner } = useAuth()
+  const askPin = usePin()
   const [p, setP] = useState(null)
   const [urls, setUrls] = useState({})
   const [active, setActive] = useState(0)
@@ -32,6 +34,7 @@ export default function ProductDetail() {
   useEffect(() => { load() }, [load])
 
   async function doDelete() {
+    if (!(await askPin('পণ্যটি মুছতে'))) return
     setBusy(true)
     try {
       await deleteProduct(p)
@@ -56,7 +59,7 @@ export default function ProductDetail() {
     <Screen title="পণ্যের বিস্তারিত" back={`/products${p.category_id ? `?cat=${p.category_id}${p.subcategory_id ? `&sub=${p.subcategory_id}` : ''}` : ''}`} nav={!isOwner}
       footer={isOwner && (
         <div className="bottom-bar two">
-          <Link className="btn" to={`/products/${p.id}/edit`}><Icon name="edit" size={20} color="#fff" />এডিট করুন</Link>
+          <Link className="btn" to={`/products/${p.id}/edit`}><Icon name="edit" size={20} color="#fff" />এডিট (পিন লাগবে)</Link>
           <button type="button" className="btn outline-red" onClick={() => setAskDelete(true)}><Icon name="trash" size={20} color="#A3402B" />মুছে ফেলুন</button>
         </div>
       )}>

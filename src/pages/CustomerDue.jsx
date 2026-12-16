@@ -5,6 +5,7 @@ import { useShop } from '../shop.js'
 import { useAuth } from '../auth.jsx'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Modal, Screen, Toast } from '../components/ui.jsx'
 import { partyLabel, METHODS, today } from '../hisab.js'
+import { usePin, mustChange } from '../pin.jsx'
 
 // kind: 'due' = দিলাম (মাল বা টাকা দিলাম → পাবো বাড়ে), 'payment' = পেলাম (টাকা বা মাল পেলাম → পাবো কমে)
 const KIND = { due: 'দিলাম', payment: 'পেলাম' }
@@ -14,6 +15,7 @@ export default function CustomerDue() {
   const { isOwner } = useAuth()
   const shop = useShop()
   const navigate = useNavigate()
+  const askPin = usePin()
   const [customer, setCustomer] = useState(null)
   const [entries, setEntries] = useState(null)
   const [kind, setKind] = useState(null)
@@ -56,10 +58,12 @@ export default function CustomerDue() {
   }
 
   async function removeCustomer() {
+    if (!(await askPin('মুছে ফেলতে'))) return
     setBusy(true)
-    const { error: err } = await supabase.from('customers').update({ deleted_at: new Date().toISOString() }).eq('id', id)
+    const { data: changed, error: err } = await supabase.from('customers').update({ deleted_at: new Date().toISOString() }).eq('id', id).select('id')
     setBusy(false)
     if (err) { setError(errorText(err)); setDeleteCustomer(false); return }
+    if (!changed?.length) { setError('মোছা হয়নি। পিনের সময় শেষ হয়ে থাকতে পারে, আবার চেষ্টা করুন।'); setDeleteCustomer(false); return }
     navigate('/dues', { replace: true })
   }
 
@@ -281,6 +285,7 @@ function EditPartyModal({ open, party, onClose, onSaved }) {
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const askPin = usePin()
 
   useEffect(() => {
     if (open) { setType(party.party_type || 'customer'); setName(party.name); setPhone(party.phone ? bnDigits(party.phone) : ''); setNote(party.note || ''); setError('') }
@@ -291,11 +296,13 @@ function EditPartyModal({ open, party, onClose, onSaved }) {
     if (!name.trim()) { setError('নাম লিখুন।'); return }
     const digits = cleanPhone(phone)
     if (digits && digits.length < 11) { setError('১১ অঙ্কের মোবাইল নম্বর দিন।'); return }
+    if (!(await askPin('তথ্য বদলাতে'))) return
     setBusy(true)
-    const { error: err } = await supabase.from('customers')
-      .update({ name: name.trim(), phone: digits, note: note.trim(), party_type: type }).eq('id', party.id)
+    const { data: changed, error: err } = await supabase.from('customers')
+      .update({ name: name.trim(), phone: digits, note: note.trim(), party_type: type }).eq('id', party.id).select('id')
     setBusy(false)
     if (err) { setError(errorText(err)); return }
+    try { mustChange(changed) } catch (e2) { setError(e2.message); return }
     onSaved()
   }
 

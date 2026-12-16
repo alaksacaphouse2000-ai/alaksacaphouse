@@ -2,19 +2,22 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, signedUrls, taka, bnNum, errorText, BUCKET, isStoredPhoto } from '../lib.js'
 import { useAuth } from '../auth.jsx'
+import { usePin, mustChange } from '../pin.jsx'
 import { BackButton, ConfirmDelete, Dock, ErrorNote, Icon, Loading, Thumb, Toast } from '../components/ui.jsx'
 
 // মুছে ফেললে পণ্য প্রথমে রিসাইকেল বিনে যায়; ৩০ দিনের মধ্যে ফেরত আনা যায়
 export async function deleteProduct(product) {
-  const { error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', product.id)
+  const { data, error } = await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', product.id).select('id')
   if (error) throw error
+  mustChange(data)
 }
 
 // রিসাইকেল বিন থেকে স্থায়ীভাবে মুছে ফেলা (ছবিসহ)
 export async function destroyProduct(product) {
   const paths = (product.product_photos || []).map((p) => p.path).filter(isStoredPhoto)
-  const { error } = await supabase.from('products').delete().eq('id', product.id)
+  const { data, error } = await supabase.from('products').delete().eq('id', product.id).select('id')
   if (error) throw error
+  mustChange(data)
   if (paths.length) await supabase.storage.from(BUCKET).remove(paths)
 }
 
@@ -113,6 +116,7 @@ export default function Products() {
 function ProductList({ catId, subId, q, newLink, showPlace, cats }) {
   const { isOwner } = useAuth()
   const navigate = useNavigate()
+  const askPin = usePin()
   const [products, setProducts] = useState(null)
   const [urls, setUrls] = useState({})
   const [toDelete, setToDelete] = useState(null)
@@ -155,6 +159,7 @@ function ProductList({ catId, subId, q, newLink, showPlace, cats }) {
   }
 
   async function confirmDelete() {
+    if (!(await askPin('পণ্যটি মুছতে'))) return
     setBusy(true)
     try {
       await deleteProduct(toDelete)

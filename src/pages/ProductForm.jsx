@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, signedUrls, compressImage, errorText, parseAmount, BUCKET, bnDigits, isStoredPhoto } from '../lib.js'
 import { ErrorNote, Icon, Loading, Modal, Screen } from '../components/ui.jsx'
+import { usePin, mustChange } from '../pin.jsx'
 
 const MAX_PHOTOS = 10
 
@@ -10,6 +11,7 @@ export default function ProductForm() {
   const editing = Boolean(id)
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const askPin = usePin()
 
   const [cats, setCats] = useState([])
   const [title, setTitle] = useState('')
@@ -80,6 +82,7 @@ export default function ProductForm() {
     const b = parseAmount(buy || '0')
     const s = parseAmount(sell || '0')
     if (!editing && (!Number.isFinite(b) || !Number.isFinite(s) || b < 0 || s < 0)) { setError('সঠিক দাম লিখুন।'); return }
+    if (editing && !(await askPin('পণ্যের তথ্য বদলাতে'))) return
 
     setBusy(true)
     try {
@@ -90,8 +93,9 @@ export default function ProductForm() {
       }
       setStatus('তথ্য সংরক্ষণ হচ্ছে…')
       if (editing) {
-        const { error: err } = await supabase.from('products').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', id)
+        const { data: changed, error: err } = await supabase.from('products').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', id).select('id')
         if (err) throw err
+        mustChange(changed)
       } else {
         const { data, error: err } = await supabase.from('products')
           .insert({ ...fields, buy_price: b, sell_price: s }).select('id').single()
@@ -188,7 +192,7 @@ export default function ProductForm() {
             <input inputMode="decimal" value={sell} onChange={(e) => setSell(e.target.value)} readOnly={editing} />
           </label>
         </div>
-        {editing && <p className="hint">দাম বদলাতে পণ্যের পাতায় “দাম বদলান” চাপুন। সেখানে পিন লাগবে।</p>}
+        {editing && <p className="hint">সংরক্ষণ করার সময় আপনার পিন চাওয়া হবে। দাম বদলাতে পণ্যের পাতায় “দাম বদলান” চাপুন।</p>}
         <ErrorNote>{error}</ErrorNote>
         <button className="btn primary block" disabled={busy}>{busy ? status || 'অপেক্ষা করুন…' : 'পণ্য সংরক্ষণ করুন'}</button>
       </form>

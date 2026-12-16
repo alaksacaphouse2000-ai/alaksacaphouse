@@ -4,6 +4,7 @@ import { supabase, signedUrls, taka, bnNum, bnDigits, bnDate, daysSince, errorTe
 import { loadShop, useShop } from '../shop.js'
 import { ConfirmDelete, ErrorNote, Icon, Loading, Screen, Thumb, Toast } from '../components/ui.jsx'
 import { destroyProduct } from './Products.jsx'
+import { usePin, mustChange } from '../pin.jsx'
 import { isOldDue } from './Dues.jsx'
 
 function useFlash() {
@@ -77,6 +78,7 @@ export function Trash() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [toast, flash] = useFlash()
+  const askPin = usePin()
 
   const load = useCallback(async () => {
     // ৩০ দিনের বেশি পুরোনোগুলো নিজে থেকে স্থায়ীভাবে মুছে যায়
@@ -97,19 +99,21 @@ export function Trash() {
   useEffect(() => { load() }, [load])
 
   async function restore(kind, item) {
-    const { error: err } = await supabase.from(kind === 'product' ? 'products' : 'customers').update({ deleted_at: null }).eq('id', item.id)
+    const { error: err } = await supabase.rpc('restore_from_trash', { p_kind: kind, p_id: item.id })
     if (err) { setError(errorText(err)); return }
     flash(`${kind === 'product' ? item.title : item.name} ফেরত আনা হয়েছে`)
     load()
   }
 
   async function destroy() {
+    if (!(await askPin('স্থায়ীভাবে মুছতে'))) return
     setBusy(true)
     try {
       if (confirm.kind === 'product') await destroyProduct(confirm.item)
       else {
-        const { error: err } = await supabase.from('customers').delete().eq('id', confirm.item.id)
+        const { data: changed, error: err } = await supabase.from('customers').delete().eq('id', confirm.item.id).select('id')
         if (err) throw err
+        mustChange(changed)
       }
       flash('স্থায়ীভাবে মুছে ফেলা হয়েছে')
       load()

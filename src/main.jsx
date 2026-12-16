@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './styles.css'
 import { configured } from './lib.js'
 import { AuthProvider, useAuth } from './auth.jsx'
+import { PinProvider } from './pin.jsx'
 import { Loading } from './components/ui.jsx'
 import Login from './pages/Login.jsx'
 import Pending from './pages/Pending.jsx'
@@ -97,7 +98,9 @@ createRoot(document.getElementById('root')).render(
     {configured ? (
       <BrowserRouter>
         <AuthProvider>
-          <Gate />
+          <PinProvider>
+            <Gate />
+          </PinProvider>
         </AuthProvider>
       </BrowserRouter>
     ) : <NotConfigured />}
