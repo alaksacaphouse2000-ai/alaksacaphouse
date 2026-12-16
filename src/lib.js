@@ -6,7 +6,49 @@ const url = import.meta.env.VITE_SUPABASE_URL || 'https://bleenfgjrawepdnnhmso.s
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_HSrTNcYhOipUFCM58ACXoQ_vt9TXcm9'
 
 export const configured = Boolean(url && key)
-export const supabase = configured ? createClient(url, key) : null
+// পাতা বদলালে আবার লোডিং যেন না দেখায়: একবার আনা তথ্য অল্প সময় মনে রাখা হয়।
+// আবার সেই পাতায় গেলে সাথে সাথে দেখায়, আর পেছনে চুপচাপ নতুন তথ্য এনে রাখে।
+// কিছু যোগ/এডিট/মোছা হলে মনে রাখা সব তথ্য ফেলে দেওয়া হয়, যাতে পুরোনো কিছু না দেখায়।
+const CACHE_MS = 2 * 60 * 1000
+const memo = new Map() // key → { at, status, statusText, headers, body }
+let generation = 0 // তথ্য বদলালে বাড়ে; তার আগে শুরু হওয়া পুরোনো উত্তর আর মনে রাখা হয় না
+
+async function remember(key, input, init) {
+  const gen = generation
+  const res = await fetch(input, init)
+  if (res.ok && gen === generation) {
+    const body = await res.clone().text()
+    if (gen === generation) memo.set(key, { at: Date.now(), status: res.status, statusText: res.statusText, headers: [...res.headers], body })
+  }
+  return res
+}
+
+function replay(hit) {
+  return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: hit.headers })
+}
+
+export function clearCache() { memo.clear(); generation++ }
+
+async function cachedFetch(input, init = {}) {
+  const href = typeof input === 'string' ? input : input.url
+  const method = (init.method || (typeof input === 'string' ? 'GET' : input.method) || 'GET').toUpperCase()
+  const isRead = (method === 'GET' || method === 'HEAD') && href.includes('/rest/v1/')
+  if (!isRead) {
+    // ছবির লিংক বানানো ছাড়া অন্য যেকোনো পাঠানো মানে তথ্য বদলাতে পারে
+    if (!href.includes('/storage/v1/object/sign')) clearCache()
+    return fetch(input, init)
+  }
+  const auth = new Headers(init.headers || {}).get('Authorization') || ''
+  const key = method + ' ' + href + ' ' + auth.slice(-24)
+  const hit = memo.get(key)
+  if (hit && Date.now() - hit.at < CACHE_MS) {
+    remember(key, input, init).catch(() => {})
+    return replay(hit)
+  }
+  return remember(key, input, init)
+}
+
+export const supabase = configured ? createClient(url, key, { global: { fetch: cachedFetch } }) : null
 
 export const BUCKET = 'product-photos'
 
@@ -85,12 +127,24 @@ export async function signedUrls(paths) {
   const all = [...new Set(paths.filter(Boolean))]
   const map = {}
   for (const p of all) if (!isStoredPhoto(p)) map[p] = p
-  const list = all.filter(isStoredPhoto)
+  // একই ছবির লিংক ৫০ মিনিট একই রাখা হয়, তাই ফোন ছবিটা আবার নামায় না, সাথে সাথে দেখায়
+  const now = Date.now()
+  const list = []
+  for (const p of all.filter(isStoredPhoto)) {
+    const hit = photoLinks.get(p)
+    if (hit && hit.until > now) map[p] = hit.url
+    else list.push(p)
+  }
   if (!list.length) return map
   const { data } = await supabase.storage.from(BUCKET).createSignedUrls(list, 60 * 60)
-  for (const item of data || []) if (item.signedUrl) map[item.path] = item.signedUrl
+  for (const item of data || []) {
+    if (!item.signedUrl) continue
+    map[item.path] = item.signedUrl
+    photoLinks.set(item.path, { url: item.signedUrl, until: now + 50 * 60 * 1000 })
+  }
   return map
 }
+const photoLinks = new Map()
 
 // WhatsApp-এ তৈরি বার্তা খোলার লিংক (বাংলাদেশি নম্বর)
 export function waLink(phone, text) {

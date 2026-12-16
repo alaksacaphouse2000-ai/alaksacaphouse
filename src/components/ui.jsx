@@ -131,8 +131,11 @@ export function Thumb({ url, size = 60, label = 'ছবি নেই' }) {
     : <span className="thumb empty" style={{ width: size, height: size }}>{label}</span>
 }
 
+// তথ্য খুব দ্রুত চলে এলে "লোড হচ্ছে" দেখানোর দরকার নেই: আধা সেকেন্ড পরেও না এলে তবেই দেখায়
 export function Loading() {
-  return <p className="loading">লোড হচ্ছে…</p>
+  const [show, setShow] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setShow(true), 500); return () => clearTimeout(t) }, [])
+  return <p className="loading" style={{ visibility: show ? 'visible' : 'hidden' }} aria-busy="true">লোড হচ্ছে…</p>
 }
 
 export function ErrorNote({ children }) {
