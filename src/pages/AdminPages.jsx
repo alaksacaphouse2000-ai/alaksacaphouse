@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, signedUrls, taka, bnNum, bnDigits, bnDate, daysSince, errorText, compressImage, cleanPhone, BUCKET, isStoredPhoto } from '../lib.js'
 import { loadShop, useShop } from '../shop.js'
-import { ConfirmDelete, ErrorNote, Icon, Loading, Screen, Thumb, Toast } from '../components/ui.jsx'
+import { ConfirmDelete, ErrorNote, Icon, Loading, Screen, ShopLogo, Thumb, Toast } from '../components/ui.jsx'
 import { destroyProduct } from './Products.jsx'
 import { usePin, mustChange } from '../pin.jsx'
 import { isOldDue } from './Dues.jsx'
@@ -295,14 +295,13 @@ export function ShopSettings() {
 
   if (!ready) return <Screen title="দোকানের তথ্য" back="/admin"><Loading /></Screen>
   const custom = logo?.url || (!useAppLogo && shop.logo_url)
-  const logoUrl = custom || '/icon.svg'
 
   return (
     <Screen title="দোকানের তথ্য" back="/admin">
       <form onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 14 }} noValidate>
         <p className="hint">এই তথ্য হোম পাতায়, দামের তালিকায় আর বাকির তাগাদার বার্তায় দেখাবে।</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <img src={logoUrl} alt="দোকানের লোগো" className="logo-preview" />
+          <ShopLogo url={custom || null} alt="দোকানের লোগো" className="logo-preview" />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
             <span className="sub">{custom ? 'নিজের দেওয়া লোগো' : 'অ্যাপের লোগো'}</span>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

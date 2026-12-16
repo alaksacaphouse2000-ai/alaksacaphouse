@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase, bnNum, taka } from '../lib.js'
 import { useAuth } from '../auth.jsx'
-import { Icon, Loading, Nav } from '../components/ui.jsx'
+import { Icon, Loading, Nav, ShopLogo } from '../components/ui.jsx'
 import { marginRatio, monthStart, profitOf, todayStr } from './Sales.jsx'
 import { useShop } from '../shop.js'
 
@@ -43,7 +43,7 @@ export default function Home() {
           </span>
         </div>
         <div className="shop-title">
-          <img src={shop.logo_url || '/icon.svg'} alt="" className="shop-logo" />
+          <ShopLogo url={shop.logo_url} className="shop-logo" />
           <h1>{shop.name}</h1>
         </div>
         <div className="today">

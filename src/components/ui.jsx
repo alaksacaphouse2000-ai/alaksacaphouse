@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
+import logoSvg from '../assets/logo.svg?raw'
 
 const PATHS = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -178,4 +179,15 @@ export function BackButton({ to }) {
       <Icon name="back" size={24} />
     </a>
   )
+}
+
+// দোকানের লোগো: অ্যাপের ভেতরেই রাখা, তাই আলাদা করে নামাতে হয় না, যেকোনো ফোনে সাথে সাথে দেখায়।
+// নিজের আপলোড করা লোগো থাকলে সেটা দেখায়; সেটা কোনো কারণে না এলে অ্যাপের লোগোতে ফিরে যায়।
+const builtInLogo = logoSvg.replace('<svg ', '<svg width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true" ')
+export function ShopLogo({ url, className, alt = '' }) {
+  const [failed, setFailed] = useState(false)
+  useEffect(() => { setFailed(false) }, [url])
+  if (url && !failed) return <img src={url} alt={alt} className={className} onError={() => setFailed(true)} />
+  return <span className={className} role={alt ? 'img' : undefined} aria-label={alt || undefined}
+    style={{ display: 'block', overflow: 'hidden', lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: builtInLogo }} />
 }

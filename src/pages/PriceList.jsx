@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase, signedUrls, taka, bnDigits, bnDate, bnNum, isNativeApp } from '../lib.js'
 import { useAuth } from '../auth.jsx'
 import { useShop } from '../shop.js'
-import { BackButton, Icon, Loading } from '../components/ui.jsx'
+import { BackButton, Icon, Loading, ShopLogo } from '../components/ui.jsx'
 
 // কাস্টমারকে দেখানোর মতো ছবিসহ দামের তালিকা; প্রিন্ট বা PDF করা যায়
 export default function PriceList() {
@@ -79,7 +79,7 @@ export default function PriceList() {
 
       <main className="content print-sheet">
         <div className="pl-head">
-          <img src={shop.logo_url || '/icon.svg'} alt="" className="pl-logo" />
+          <ShopLogo url={shop.logo_url} className="pl-logo" />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="pl-name">{shop.name}</div>
             <div className="sub">{[shop.address, shop.phone && bnDigits(shop.phone)].filter(Boolean).join(' · ')}</div>
